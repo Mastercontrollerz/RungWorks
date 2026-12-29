@@ -1,4 +1,4 @@
-# RungWorks: ontwerp (29-12-2026, versie 3)
+# RungWorks: ontwerp (29-12-2026, versie 4)
 
 Status: goedgekeurd op 29-12-2026. *RungWorks* is een werknaam.
 
@@ -91,16 +91,29 @@ Zoals de logistieke robots in het spel, maar dan over de banden.
 - **Gemengde magazijnen** mogen ook. Bij het uitnemen kies je wat eruit komt (ijzer, koper), zodat het gesorteerd de band op gaat.
 - Een overzicht toont wat waar ligt.
 
+## Extra functies
+- **Eigen namen:** de speler kan elke PLC, module en kist hernoemen ("IJzerfabriek", "Tandwielfabriek"). Meldingen gebruiken die naam.
+- **Storingslijst:** bijvoorbeeld "Tandwielfabriek vraagt ijzer, maar er is geen aanbod" of "stapel zit vast". Klikken toont de plek en waar de levering vandaan hoort te komen.
+- **Prioriteit:** de speler stelt ze zelf in per bestelling of module. Er is geen vaste voorrang (niet iedereen speelt met vijanden).
+- **Forceren:** een in- of uitgang handmatig op 0 of 1 zetten, zichtbaar gemarkeerd.
+- **Simulatiemodus:** het programma loopt zonder de fabriek te sturen. Je ziet het in het schema gebeuren, met ernaast in tekst wat er gebeurt ("Q0.1 gaat aan: band 'aanvoer' gaat rollen"), zodat je leert hoe een PLC werkt.
+- **Module kopiëren:** een werkende module plakken; adressen nummeren vanzelf door.
+- **Overschot terugsturen:** een instelling, standaard uit.
+- **Trendgrafiek:** verloop van de voorraad of een signaal.
+- **Bandregeling:** als optie rolt een band niet als er niets over hoeft, en start ze zodra er iets aankomt.
+- **Stroomverbruik van banden en splitters:** een instelling. Eerste voorstel per tegel, alleen als de band rolt: geel 1 kW, rood 2 kW, blauw 3 kW, turbo 4 kW; splitters 5 tot 20 kW. Factorio-banden hebben zelf geen stroomaansluiting, dus de mod moet dit nabootsen. Haalbaarheid en rekenkracht nog te testen.
+
 ## Versies
 0. **Proef** (zie hieronder).
-1. Basis: PLC-blok, aanklikbare I/O, I/O-kaart.
-2. Ladder: bits, NO, NC, spoel, set, reset, parallelle takken, TON, RUN/STOP, live oplichten.
-3. Volgen en afleveren: banden, ondergronds, splitters, grijparmen. Eerste opdracht "van A naar B".
-4. Beheersysteem: aanbod- en vraagkisten, wachtrij, automatisch leveren.
-5. Magazijnbeheer: sorteren, gemengde magazijnen, overzicht.
+1. Basis: PLC-blok, aanklikbare I/O, I/O-kaart, eigen namen.
+2. Ladder: bits, NO, NC, spoel, set, reset, parallelle takken, TON, RUN/STOP, live oplichten, forceren, simulatiemodus met uitleg.
+3. Volgen en afleveren: banden, ondergronds, splitters, grijparmen. Eerste opdracht "van A naar B", bandregeling.
+4. Beheersysteem: aanbod- en vraagkisten, wachtrij, automatisch leveren, prioriteit, storingslijst.
+5. Magazijnbeheer: sorteren, gemengde magazijnen, overzicht, overschot terugsturen, trendgrafiek.
 6. Meerdere PLC's met master.
 7. Ladder uitgebreid: woorden, tellers, overige timers, flanken, vergelijken, MOVE, rekenen.
-8. Code en structuur: FC, FB, datablocks, beperkte SCL (`IF`, `CASE`, `FOR`), kopiëren en blueprints.
+8. Code en structuur: FC, FB, datablocks, beperkte SCL (`IF`, `CASE`, `FOR`), kopiëren en blueprints, module kopiëren.
+9. Stroomverbruik van banden en splitters.
 
 ## Proef
 Kleine wegwerpmod die in het spel antwoord geeft op:
@@ -113,7 +126,7 @@ Kleine wegwerpmod die in het spel antwoord geeft op:
 Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wordt.
 
 ## Opbouw
-- **Rekenkern:** pure Lua zonder spel-API, met tests buiten Factorio.
+- **Rekenkern:** pure Lua zonder spel-API, met tests buiten Factorio (`mod/rungworks/core/plc.lua`, `tests/plc_test.lua`).
 - **Spelkoppeling:** blok, I/O-koppeling, toestellen lezen en schakelen.
 - **Volgsysteem:** bandennet, bestellingen en stapels volgen.
 - **Beheersysteem:** rollen van kisten, wachtrij, routekeuze, sorteren.
