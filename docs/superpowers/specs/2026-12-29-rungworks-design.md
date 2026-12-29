@@ -1,6 +1,6 @@
-# RungWorks: ontwerp (29-12-2026, versie 2)
+# RungWorks: ontwerp (29-12-2026, versie 3)
 
-Status: ter goedkeuring. *RungWorks* is een werknaam.
+Status: goedgekeurd op 29-12-2026. *RungWorks* is een werknaam.
 
 ## Bedoeling
 Een Factorio-mod waarmee PLC's het hele bandensysteem aansturen. Je bouwt zelf modules (bijvoorbeeld voor tandwielen), een module vraagt wat ze nodig heeft, en precies die levering komt bij haar aan. Onderweg blijven de andere modules eraf. Opzet en gedrag zijn geïnspireerd op de Siemens S7.
@@ -8,6 +8,14 @@ Een Factorio-mod waarmee PLC's het hele bandensysteem aansturen. Je bouwt zelf m
 Voorbeeld: module 6 vraagt 100 ijzeren platen. De opslag aan de andere kant van de map zet ze op de band, ze rijden voorbij modules 1 tot 5, en module 6 haalt ze eraf. Via splitters, ondergrondse banden en grijparmen die van band A naar band B overzetten, blijft het systeem weten waar ze liggen.
 
 Geslaagd als: geen volle gemengde banden waarbij de laatste in de rij niets krijgt. Wie iets vraagt, krijgt het.
+
+## Twee manieren van werken
+De speler kiest zelf, en kan beide door elkaar gebruiken:
+
+1. **Beheersysteem:** zonder te programmeren. Je zegt "van A naar B" of "200 ijzer in die kist"; het systeem zoekt het aanbod en levert via de banden.
+2. **PLC programmeren:** eigen logica in ladderdiagram en later code.
+
+Beide gebruiken dezelfde PLC, I/O-koppeling en bandvolging. Een toestel wordt door één van de twee aangestuurd, niet door beide.
 
 ## Niet
 Safety, Profinet, HMI, GRAPH, Siemens-logo, een merknaam als productnaam, een kopie van hun grafisch ontwerp. Treinen en logistieke robots als vervoer. In de mod staat: "geïnspireerd op Siemens S7, niet verbonden met Siemens".
@@ -71,14 +79,28 @@ Eén PLC is master. De anderen melden zich bij naam aan en wisselen gegevens uit
 - Route: de mod loopt het bandennet af van bron naar afleverpunt en weet welke splitters en armen geschakeld moeten worden.
 - Alleen bestelde stapels worden gevolgd, om het spel snel te houden.
 
+### Beheersysteem: vraag en aanbod
+Zoals de logistieke robots in het spel, maar dan over de banden.
+- Een kist of magazijn krijgt een rol: **aanbod** (hier mag uit gehaald worden) of **vraag** (item en gewenste voorraad).
+- Ligt de voorraad in een vraagkist onder het gewenste aantal, dan zoekt het systeem een aanbod, kiest een route en levert via grijparmen, banden en splitters.
+- Ook een eenmalige opdracht kan: "breng 100 platen van A naar B".
+
+### Magazijnbeheer
+- Werkt met veel kisten of magazijnen. Elke gewone container telt mee, ook die uit een magazijnmod; geen enkele magazijnmod is verplicht.
+- **Sorteren:** bulk komt binnen en gaat automatisch naar het juiste magazijn (dit magazijn staal, dat magazijn koper).
+- **Gemengde magazijnen** mogen ook. Bij het uitnemen kies je wat eruit komt (ijzer, koper), zodat het gesorteerd de band op gaat.
+- Een overzicht toont wat waar ligt.
+
 ## Versies
 0. **Proef** (zie hieronder).
-1. Eén PLC: aanklikbare I/O, I/O-kaart, bits, NO, NC, spoel, set, reset, parallelle takken, TON, RUN/STOP, live oplichten.
-2. Woorden, tellers, overige timers, flanken, vergelijken, MOVE, rekenen.
-3. Volgen en afleveren met één PLC: banden, ondergronds, splitters, grijparmen.
-4. Meerdere PLC's met master, vraag en aanbod, sorterende opslag.
-5. FC, FB, datablocks, kopiëren en blueprints.
-6. Beperkte SCL (`IF`, `CASE`, `FOR`).
+1. Basis: PLC-blok, aanklikbare I/O, I/O-kaart.
+2. Ladder: bits, NO, NC, spoel, set, reset, parallelle takken, TON, RUN/STOP, live oplichten.
+3. Volgen en afleveren: banden, ondergronds, splitters, grijparmen. Eerste opdracht "van A naar B".
+4. Beheersysteem: aanbod- en vraagkisten, wachtrij, automatisch leveren.
+5. Magazijnbeheer: sorteren, gemengde magazijnen, overzicht.
+6. Meerdere PLC's met master.
+7. Ladder uitgebreid: woorden, tellers, overige timers, flanken, vergelijken, MOVE, rekenen.
+8. Code en structuur: FC, FB, datablocks, beperkte SCL (`IF`, `CASE`, `FOR`), kopiëren en blueprints.
 
 ## Proef
 Kleine wegwerpmod die in het spel antwoord geeft op:
@@ -94,7 +116,8 @@ Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wo
 - **Rekenkern:** pure Lua zonder spel-API, met tests buiten Factorio.
 - **Spelkoppeling:** blok, I/O-koppeling, toestellen lezen en schakelen.
 - **Volgsysteem:** bandennet, bestellingen en stapels volgen.
-- **Portaal:** GUI die het programma bewerkt en de status toont.
+- **Beheersysteem:** rollen van kisten, wachtrij, routekeuze, sorteren.
+- **Portaal:** GUI voor het programma, het beheersysteem en de status.
 
 ## Keuzes van Claude (controleer deze)
 1. Rode draad voor uitgangen.
@@ -103,7 +126,8 @@ Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wo
 4. **Woorden zijn 32-bit** (S7: 16-bit), want Factorio-signalen worden vaak groter dan 32767. `MW10` en `M10.0` overlappen niet.
 5. Het blok verbruikt stroom; zonder stroom of in STOP staan de uitgangen uit.
 6. Master en PLC's communiceren zonder draad.
-7. Het programma gaat verloren als het blok wordt afgebroken, tot versie 5.
+7. Het programma gaat verloren als het blok wordt afgebroken, tot versie 8.
+8. De volgorde van de versies.
 
 ## Overgelaten aan de bouwer
 Rastergrootte, uiterlijk, recept, scaninterval, indeling van de Lua-bestanden.
