@@ -1,4 +1,4 @@
-# RungWorks: ontwerp (29-12-2026, versie 4)
+# RungWorks: ontwerp (29-12-2026, versie 5)
 
 Status: goedgekeurd op 29-12-2026. *RungWorks* is een werknaam.
 
@@ -100,15 +100,20 @@ Zoals de logistieke robots in het spel, maar dan over de banden.
 - **Module kopiëren:** een werkende module plakken; adressen nummeren vanzelf door.
 - **Overschot terugsturen:** een instelling, standaard uit.
 - **Trendgrafiek:** verloop van de voorraad of een signaal.
-- **Bandregeling:** als optie rolt een band niet als er niets over hoeft, en start ze zodra er iets aankomt.
-- **Stroomverbruik van banden en splitters:** een instelling. Eerste voorstel per tegel, alleen als de band rolt: geel 1 kW, rood 2 kW, blauw 3 kW, turbo 4 kW; splitters 5 tot 20 kW. Factorio-banden hebben zelf geen stroomaansluiting, dus de mod moet dit nabootsen. Haalbaarheid en rekenkracht nog te testen.
+- **Energiestand voor banden:** als optie rolt een band alleen wanneer het nodig is. De band springt aan vlak voor er iets aankomt en valt twee bandstukken achter het laatste item weer uit. Volgen de items kort op elkaar, dan blijft ze draaien. Hangt af van proefvraag 1; rekenkracht op lange banden nog te meten.
+- **Stroomverbruik van banden en splitters:** een instelling. Per tegel, alleen als de band rolt; snellere banden zijn zuiniger: geel 1 kW, rood 0,7 kW, blauw 0,5 kW, turbo 0,4 kW. Factorio-banden hebben zelf geen stroomaansluiting, dus de mod moet dit nabootsen. Haalbaarheid nog te testen.
+- **Noodstop:** per module of voor de hele fabriek.
+- **Onderhoudsstand:** een module uitzetten; haar bestellingen wachten.
+- **Statuslamp:** groen, oranje of rood op elke module.
+- **Voorraadwaarschuwing:** bijvoorbeeld "ijzer raakt op" voor het aanbod leeg is.
+- **Voorbeeldprogramma's** om van te leren.
 
 ## Versies
 0. **Proef** (zie hieronder).
 1. Basis: PLC-blok, aanklikbare I/O, I/O-kaart, eigen namen.
-2. Ladder: bits, NO, NC, spoel, set, reset, parallelle takken, TON, RUN/STOP, live oplichten, forceren, simulatiemodus met uitleg.
-3. Volgen en afleveren: banden, ondergronds, splitters, grijparmen. Eerste opdracht "van A naar B", bandregeling.
-4. Beheersysteem: aanbod- en vraagkisten, wachtrij, automatisch leveren, prioriteit, storingslijst.
+2. Ladder: bits, NO, NC, spoel, set, reset, parallelle takken, TON, RUN/STOP, live oplichten, forceren, simulatiemodus met uitleg, voorbeeldprogramma's.
+3. Volgen en afleveren: banden, ondergronds, splitters, grijparmen. Eerste opdracht "van A naar B", energiestand voor banden.
+4. Beheersysteem: aanbod- en vraagkisten, wachtrij, automatisch leveren, prioriteit, storingslijst, noodstop, onderhoudsstand, statuslamp, voorraadwaarschuwing.
 5. Magazijnbeheer: sorteren, gemengde magazijnen, overzicht, overschot terugsturen, trendgrafiek.
 6. Meerdere PLC's met master.
 7. Ladder uitgebreid: woorden, tellers, overige timers, flanken, vergelijken, MOVE, rekenen.
@@ -141,6 +146,7 @@ Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wo
 6. Master en PLC's communiceren zonder draad.
 7. Het programma gaat verloren als het blok wordt afgebroken, tot versie 8.
 8. De volgorde van de versies.
+9. Turbo-band 0,4 kW per tegel; splitters tellen als vijf tegels band van dezelfde kleur.
 
 ## Overgelaten aan de bouwer
 Rastergrootte, uiterlijk, recept, scaninterval, indeling van de Lua-bestanden.
