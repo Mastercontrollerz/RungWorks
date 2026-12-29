@@ -101,4 +101,40 @@ test("goed programma geeft geen fouten", function()
   is(#plc.controleer({ netwerken = { net({ { no("I0.0"), spoel("Q63.7") } }) } }), 0)
 end)
 
+test("MOVE zet een woord over, los van het bitgeheugen", function()
+  local s, p = run(net({ { no("I0.0"), { soort = "move", bron = "IW0", adres = "MW0" } } }),
+    net({ { { soort = "draad" }, { soort = "move", bron = "MW0", adres = "QW4" } } }))
+  local q = plc.scan(s, p, { ["I0.0"] = true, IW0 = 100000 }, 0)
+  is(q.QW4, 100000); is(s.mw.MW0, 100000); is(s.m["M0.0"], nil)
+  is(plc.scan(s, p, { IW0 = 5 }, 1).QW4, 100000)
+end)
+
+test("vergelijken als contact", function()
+  local s, p = run(net({ { { soort = "cmp", a = "IW0", op = "<", b = 500 }, spoel("Q0.0") } }))
+  is(plc.scan(s, p, { IW0 = 499 }, 0)["Q0.0"], true)
+  is(plc.scan(s, p, { IW0 = 500 }, 1)["Q0.0"], false)
+  is(plc.scan(s, p, {}, 2)["Q0.0"], true)
+end)
+
+test("woorden blijven binnen 32 bit", function()
+  local s, p = run(net({ { { soort = "move", bron = 3000000000, adres = "MW0" } } }),
+    net({ { { soort = "move", bron = -3000000000, adres = "MW1" } } }))
+  plc.scan(s, p, {}, 0)
+  is(s.mw.MW0, 2147483647); is(s.mw.MW1, -2147483648)
+end)
+
+test("een fout zet de PLC in STOP in plaats van het spel te laten crashen", function()
+  local s, p = run(net({ { no("I0.0"), spoel("Q0.0") } }))
+  is(plc.scan(s, p, { ["I0.0"] = true }, 0)["Q0.0"], true)
+  local q, status = plc.scan(s, { netwerken = { net({ { { soort = "no" }, spoel("Q0.0") } }) } }, {}, 1)
+  assert(status.fout, "geen foutmelding")
+  is(s.run, false); is(q["Q0.0"], false)
+end)
+
+test("controle van woordelementen", function()
+  local f = plc.controleer({ netwerken = { net({ { { soort = "move", bron = "XW1", adres = "IW0" } } }),
+    net({ { { soort = "cmp", a = "MW0", op = "??", b = 1 }, spoel("Q0.0") } }) } })
+  is(#f, 3)
+end)
+
 print(aantal .. " tests geslaagd")

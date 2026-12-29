@@ -1,4 +1,4 @@
-# RungWorks: ontwerp (29-12-2026, versie 5)
+# RungWorks: ontwerp (29-12-2026, versie 6)
 
 Status: goedgekeurd op 29-12-2026. *RungWorks* is een werknaam.
 
@@ -24,6 +24,7 @@ Safety, Profinet, HMI, GRAPH, Siemens-logo, een merknaam als productnaam, een ko
 - Factorio 2.1 (stabiel: 2.1.28). Werkt met en zonder Space Age; getest met Space Age.
 - Alles deterministisch en opgeslagen in `storage`. Multiplayer wordt nog niet getest.
 - Nederlands en Engels.
+- **Factorio-stijl:** blokken, iconen, vensters en geluiden sluiten aan bij het basisspel (eigen GUI-stijlen van Factorio, afbeeldingen afgeleid van het basisspel). Niets mag als vreemd aanvoelen.
 - Factorio draait niet in de ontwikkelomgeving: de opdrachtgever test in het spel, met per versie een testlijst.
 - De repository is openbaar. Code uit andere mods alleen na controle van de licentie.
 
@@ -107,6 +108,22 @@ Zoals de logistieke robots in het spel, maar dan over de banden.
 - **Statuslamp:** groen, oranje of rood op elke module.
 - **Voorraadwaarschuwing:** bijvoorbeeld "ijzer raakt op" voor het aanbod leeg is.
 - **Voorbeeldprogramma's** om van te leren.
+
+## Aanvulling uit de hand-off van 29-12
+Overgenomen:
+- Woordgeheugen (32-bit) staat los van bitgeheugen; een fout in een programma zet de PLC in STOP (gebouwd in de rekenkern).
+- **Energieregeling:** overschot of tekort in kW, reserve in accumulatoren, waarschuwing onder een drempel (bijvoorbeeld 30%), lastafschakeling per prioriteit.
+- **Stationsregeling:** treinstations aansturen; de treinen zelf en de robots blijven zelfstandig.
+- **UPS-monitor** en **JSON-import/export** van programma's en netwerkinstellingen.
+
+Nog te beslissen:
+1. Eigen PLC-banden of gewone banden aansturen (nu: gewone banden).
+2. Masterverbinding met draad of draadloos (nu: draadloos).
+3. Vier soorten PLC (banden, vloeistoffen, energie, stations) of één PLC met vier rollen.
+
+Aandachtspunten:
+- Het basisspel heeft geen windmolens; die stap kan alleen met een andere mod.
+- Zonnepanelen leveren altijd; stoom gaat in het basisspel vóór de accumulatoren. Een andere volgorde moet de PLC afdwingen met stroomschakelaars.
 
 ## Versies
 0. **Proef** (zie hieronder).

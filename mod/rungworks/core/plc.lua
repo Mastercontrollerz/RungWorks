@@ -3,11 +3,19 @@
 -- Programma: { netwerken = { { rijen = { {cel, cel, ...}, ... }, verticaal = { {rij=1, kol=1}, ... } } } }
 -- Een verticale verbinding verbindt rij en rij+1 rechts van kolom kol.
 -- Cel: { soort = "no"|"nc"|"draad"|"spoel"|"set"|"reset"|"ton", adres = "I0.0", naam = "T1", pt = ticks }
+-- Woorden: { soort = "cmp", a = "IW0", op = "<", b = 500 } en { soort = "move", bron = "IW0", adres = "MW0" }.
+-- Woordgeheugen (MW) staat los van het bitgeheugen (M) en is 32-bit.
 -- Een leeg vakje geleidt niet.
 
 local plc = {}
 
 local SPOELEN = { spoel = true, set = true, reset = true }
+local VERGELIJK = {
+  ["="] = function(a, b) return a == b end, ["<>"] = function(a, b) return a ~= b end,
+  ["<"] = function(a, b) return a < b end, [">"] = function(a, b) return a > b end,
+  ["<="] = function(a, b) return a <= b end, [">="] = function(a, b) return a >= b end,
+}
+local MIN, MAX = -2147483648, 2147483647
 local CONTACTEN = { no = true, nc = true }
 
 local function geldig_adres(a)
@@ -15,6 +23,17 @@ local function geldig_adres(a)
   local gebied, byte, bit = a:match("^([IQM])(%d+)%.(%d)$")
   if not gebied or tonumber(byte) > 63 or tonumber(bit) > 7 then return nil end
   return gebied
+end
+
+local function woordgebied(a)
+  if type(a) ~= "string" then return nil end
+  local gebied, nummer = a:match("^([IQM])W(%d+)$")
+  if not gebied or tonumber(nummer) > 127 then return nil end
+  return gebied
+end
+
+local function geldige_waarde(v)
+  return type(v) == "number" or woordgebied(v) ~= nil
 end
 
 local function breedte(netwerk)
@@ -44,6 +63,14 @@ function plc.controleer(programma)
             if not cel.naam or timers[cel.naam] then fout("elke timer heeft een eigen naam nodig") end
             if cel.naam then timers[cel.naam] = true end
             if type(cel.pt) ~= "number" or cel.pt < 0 then fout("ongeldige tijd") end
+          elseif s == "cmp" then
+            if not (geldige_waarde(cel.a) and geldige_waarde(cel.b) and VERGELIJK[cel.op]) then fout("ongeldige vergelijking") end
+          elseif s == "move" then
+            if not geldige_waarde(cel.bron) then fout("ongeldige bron") end
+            local gebied = woordgebied(cel.adres)
+            if not gebied then fout("ongeldig woordadres")
+            elseif gebied == "I" then fout("een ingang kan niet geschreven worden") end
+            if k ~= b then fout("MOVE hoort helemaal rechts") end
           elseif s ~= "draad" then
             fout("onbekend element")
           end
@@ -55,16 +82,18 @@ function plc.controleer(programma)
 end
 
 function plc.nieuw()
-  return { run = false, m = {}, q = {}, timers = {} }
+  return { run = false, m = {}, q = {}, mw = {}, qw = {}, timers = {} }
 end
 
 function plc.start(staat)
   staat.run = true
+  staat.fout = nil
 end
 
 function plc.stop(staat)
   staat.run = false
   staat.q = {}
+  staat.qw = {}
   staat.timers = {}
 end
 
@@ -78,6 +107,18 @@ end
 local function schrijf(staat, adres, waarde)
   local doel = adres:sub(1, 1) == "Q" and staat.q or staat.m
   doel[adres] = waarde
+end
+
+local function waarde(staat, ingangen, v)
+  if type(v) == "number" then return v end
+  local gebied = v:sub(1, 1)
+  local bron = gebied == "I" and ingangen or gebied == "Q" and staat.qw or staat.mw
+  return bron[v] or 0
+end
+
+local function zet_woord(staat, adres, w)
+  local doel = adres:sub(1, 1) == "Q" and staat.qw or staat.mw
+  doel[adres] = math.max(MIN, math.min(MAX, w))
 end
 
 local function timer(staat, cel, stroom, nu)
@@ -129,6 +170,11 @@ local function voer_uit(staat, netwerk, ingangen, nu)
         elseif s == "spoel" then schrijf(staat, cel.adres, stroom); door = stroom
         elseif s == "set" then if stroom then schrijf(staat, cel.adres, true) end; door = stroom
         elseif s == "reset" then if stroom then schrijf(staat, cel.adres, false) end; door = stroom
+        elseif s == "cmp" then
+          door = stroom and VERGELIJK[cel.op](waarde(staat, ingangen, cel.a), waarde(staat, ingangen, cel.b))
+        elseif s == "move" then
+          if stroom then zet_woord(staat, cel.adres, waarde(staat, ingangen, cel.bron)) end
+          door = stroom
         end
       end
       uit[r], status[r][k] = door, door
@@ -139,9 +185,9 @@ local function voer_uit(staat, netwerk, ingangen, nu)
   return status
 end
 
--- Eén scan. ingangen = { ["I0.0"] = true }, nu = speltijd in ticks.
+-- Eén scan. ingangen = { ["I0.0"] = true, IW0 = 5 }, nu = speltijd in ticks.
 -- Geeft de uitgangen en de status (per netwerk, rij, kolom: komt er stroom uit het vakje).
-function plc.scan(staat, programma, ingangen, nu)
+local function scan(staat, programma, ingangen, nu)
   local status = { netwerken = {}, timers = staat.timers }
   if staat.run then
     for n, netwerk in ipairs(programma.netwerken) do
@@ -154,11 +200,26 @@ function plc.scan(staat, programma, ingangen, nu)
       for _, cel in pairs(rij) do
         if cel.adres and SPOELEN[cel.soort] and cel.adres:sub(1, 1) == "Q" then
           uitgangen[cel.adres] = staat.q[cel.adres] == true
+        elseif cel.soort == "move" and cel.adres:sub(1, 1) == "Q" then
+          uitgangen[cel.adres] = staat.qw[cel.adres] or 0
         end
       end
     end
   end
   return uitgangen, status
+end
+
+-- Een fout in een programma mag de tick-loop niet stoppen: de PLC gaat in STOP
+-- en alles wat eerder aan stond, gaat uit.
+function plc.scan(staat, programma, ingangen, nu)
+  local ok, uitgangen, status = pcall(scan, staat, programma, ingangen, nu)
+  if ok then return uitgangen, status end
+  local uit = {}
+  for adres in pairs(staat.q) do uit[adres] = false end
+  for adres in pairs(staat.qw) do uit[adres] = 0 end
+  plc.stop(staat)
+  staat.fout = tostring(uitgangen)
+  return uit, { netwerken = {}, timers = staat.timers, fout = staat.fout }
 end
 
 return plc
