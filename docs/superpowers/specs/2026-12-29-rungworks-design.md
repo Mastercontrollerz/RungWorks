@@ -1,81 +1,109 @@
-# RungWorks: ontwerp (29-12-2026)
+# RungWorks: ontwerp (29-12-2026, versie 2)
 
 Status: ter goedkeuring. *RungWorks* is een werknaam.
 
 ## Bedoeling
-Een Factorio-mod met een centrale virtuele PLC, zodat je logica in een ladderdiagram schrijft in plaats van met veel combinatoren en draden. De opzet en het gedrag zijn geïnspireerd op de Siemens S7.
+Een Factorio-mod waarmee PLC's het hele bandensysteem aansturen. Je bouwt zelf modules (bijvoorbeeld voor tandwielen), een module vraagt wat ze nodig heeft, en precies die levering komt bij haar aan. Onderweg blijven de andere modules eraf. Opzet en gedrag zijn geïnspireerd op de Siemens S7.
 
-Geslaagd als: PLC plaatsen, rood en groen aansluiten, signalen aan adressen koppelen, ladder tekenen, de fabriek reageert en contacten lichten live op.
+Voorbeeld: module 6 vraagt 100 ijzeren platen. De opslag aan de andere kant van de map zet ze op de band, ze rijden voorbij modules 1 tot 5, en module 6 haalt ze eraf. Via splitters, ondergrondse banden en grijparmen die van band A naar band B overzetten, blijft het systeem weten waar ze liggen.
+
+Geslaagd als: geen volle gemengde banden waarbij de laatste in de rij niets krijgt. Wie iets vraagt, krijgt het.
 
 ## Niet
-Safety, Profinet, HMI, GRAPH, Siemens-logo, een merknaam als productnaam, een kopie van hun grafisch ontwerp. In de mod staat: "geïnspireerd op Siemens S7, niet verbonden met Siemens".
+Safety, Profinet, HMI, GRAPH, Siemens-logo, een merknaam als productnaam, een kopie van hun grafisch ontwerp. Treinen en logistieke robots als vervoer. In de mod staat: "geïnspireerd op Siemens S7, niet verbonden met Siemens".
 
 ## Randvoorwaarden
 - Factorio 2.1 (stabiel: 2.1.28). Werkt met en zonder Space Age; getest met Space Age.
-- Alles deterministisch en opgeslagen in `storage`, zodat multiplayer niet uit de pas loopt. Multiplayer wordt nog niet getest.
+- Alles deterministisch en opgeslagen in `storage`. Multiplayer wordt nog niet getest.
 - Nederlands en Engels.
-- Factorio draait niet in de ontwikkelomgeving: testen in het spel gebeurt door de opdrachtgever, met per versie een testlijst.
+- Factorio draait niet in de ontwikkelomgeving: de opdrachtgever test in het spel, met per versie een testlijst.
 - De repository is openbaar. Code uit andere mods alleen na controle van de licentie.
 
 ## Aanpakken
+### Tekenen
 | Aanpak | Voordeel | Nadeel |
 |---|---|---|
 | Editor in het spel (raster) | Alles op één plek, live | Meeste werk, geen vrij tekenen |
-| Browser-editor + importcode | Mooier tekenen | Steeds wisselen, niet live |
+| Browser-editor + importcode | Mooier tekenen | Niet live |
 | Alleen SCL-tekst | Snel | Geen ladder |
 
-Gekozen: **editor in het spel**, omdat live meekijken het hart van het idee is. SCL komt later als extra.
+Gekozen: **editor in het spel**. SCL komt later als extra.
+
+### Leveringen
+| Aanpak | Voordeel | Nadeel |
+|---|---|---|
+| A. Echt volgen per stapel | Meerdere bestellingen tegelijk op één band | Moeilijkste stuk, rekenkracht |
+| B. Tellen, één levering per band | Veel eenvoudiger | Anderen wachten, volgorde moet behouden blijven |
+
+Gekozen: **A**.
 
 ## Werking
 
-### Blok
-- Een eigen blok met een ingangskant en een uitgangskant, elk rood en groen. Elk blok heeft zijn eigen programma.
-- Een ingangssignaal is de som van rood en groen. Een signaal dat ontbreekt, telt als 0.
-- Een nieuw blok staat in STOP.
-- Uitgangen gaan op beide uitgangsdraden.
+### PLC en I/O
+- Een eigen blok. Elk blok heeft een naam en een eigen programma. Een nieuw blok staat in STOP.
+- Groene draad = ingangen, rode draad = uitgangen.
+- Je klikt een aangesloten toestel aan (band, splitter, grijparm, kist, machine) en kent een adres toe, bijvoorbeeld `PLC1 I0.1` of `PLC1 Q0.1`.
+- De PLC leest en stuurt dat toestel zelf. Toestellen op dezelfde draad worden dus niet bij elkaar opgeteld; de draad bepaalt wat bereikbaar is.
+- De I/O-kaart toont per adres: naam, toestel, plaats, draad, toestand, met een knop die naar de plek op de kaart springt.
+- Losse signalen op de draad blijven ook koppelbaar (bijvoorbeeld water < 500).
 
 ### Portaal
-Openen door op het blok te klikken: projectboom (OB1, later FC/FB/DB), tag-tabel, ladder-editor, watch-tabel, RUN/STOP.
+Projectboom (OB1, later FC/FB/DB), tag-tabel, I/O-kaart, ladder-editor, watch-tabel, RUN/STOP, en later de lijst met bestellingen.
 
-### Adressen en tags
-| Tag | Betekenis |
-|---|---|
-| Ingangsbit `I0.0` | vergelijking van een signaal met een vast getal (=, ≠, <, >, ≤, ≥), bijvoorbeeld water < 500 |
-| Ingangswoord `IW2` | de waarde van een signaal |
-| Uitgangsbit `Q0.0` | stuurt een signaal met waarde 1 |
-| Uitgangswoord `QW4` | stuurt een signaal met de waarde van het woord |
-| Geheugen `M0.0`, `MW10` | intern, begint op nul |
+### Ladder en scan
+Netwerken als raster; parallelle takken met verticale verbindingen; spoelen rechts. Scan: ingangen lezen, netwerken van boven naar onder, uitgangen schrijven. Timers en tellers als in S7. Tijd in speltijd (60 ticks per seconde).
 
-De tag-tabel waarschuwt als twee tags hetzelfde uitgangssignaal gebruiken, want die waarden worden opgeteld.
+### Meerdere PLC's
+Eén PLC is master. De anderen melden zich bij naam aan en wisselen gegevens uit zonder draad, over de hele map.
 
-### Ladder
-- Een programma is een lijst netwerken. Een netwerk is een raster: kies een vakje, kies een element.
-- Parallelle takken maak je met verticale verbindingen. Spoelen staan rechts.
+### Vraag en aanbod
+- Een module vraagt: item, aantal, afleverpunt (bijvoorbeeld "minimaal 400 in de eindkist, anders bouwen").
+- De master houdt de wachtrij bij. Vragen naar hetzelfde item tellen op; elke bestelling houdt haar eigen stapels.
+- Aan de bron zet een grijparm precies dat aantal op de band; elke stapel wordt aan de bestelling gekoppeld.
+- Verdwijnt een stapel onverwacht (opgeraapt, band afgebroken), dan wordt het tekort opnieuw besteld.
 
-### Scan
-Ingangen lezen, netwerken van boven naar onder uitvoeren, uitgangen schrijven. Timers en tellers werken als in S7 (IN, PT, Q, ET en CU, R, PV, CV). Tijd telt in speltijd: 60 ticks per seconde.
+### Volgen op de band
+- Elke stapel op een band heeft een nummer en een plaats (`get_detailed_contents`: `unique_id`, `position`). Het nummer geldt alleen zolang het item op banden ligt.
+- Grijparm: kan niet op nummer kiezen. De PLC zet de arm aan wanneer de juiste stapel voor hem ligt, volgt de hand, en herkent de stapel opnieuw op de volgende band.
+- Splitter: in 2.1 stuurbaar op invoervoorrang, uitvoervoorrang en filter. Voorrang laat bij een volle uitgang toch de andere kant toe; een filter is strikt maar kiest op itemsoort. De PLC schakelt op het moment dat de stapel aankomt.
+- Ondergrondse band: heeft eigen lijnen voor het ondergrondse stuk, gedeeld tussen beide uiteinden.
+- Gemengde band: elke stapel heeft zijn eigen soort en plaats.
+- Route: de mod loopt het bandennet af van bron naar afleverpunt en weet welke splitters en armen geschakeld moeten worden.
+- Alleen bestelde stapels worden gevolgd, om het spel snel te houden.
 
 ## Versies
-1. Blok, tags voor bits, NO, NC, spoel, set, reset, parallelle takken, TON, RUN/STOP, live oplichten.
-2. Woorden, TOF, TP, CTU, CTD, flanken, vergelijken, MOVE, rekenen.
-3. FC, FB, datablocks, kopiëren en blueprints.
-4. Beperkte SCL (`IF`, `CASE`, `FOR`).
+0. **Proef** (zie hieronder).
+1. Eén PLC: aanklikbare I/O, I/O-kaart, bits, NO, NC, spoel, set, reset, parallelle takken, TON, RUN/STOP, live oplichten.
+2. Woorden, tellers, overige timers, flanken, vergelijken, MOVE, rekenen.
+3. Volgen en afleveren met één PLC: banden, ondergronds, splitters, grijparmen.
+4. Meerdere PLC's met master, vraag en aanbod, sorterende opslag.
+5. FC, FB, datablocks, kopiëren en blueprints.
+6. Beperkte SCL (`IF`, `CASE`, `FOR`).
+
+## Proef
+Kleine wegwerpmod die in het spel antwoord geeft op:
+1. Kan de mod een aangesloten band, splitter en grijparm lezen en aan- en uitzetten?
+2. Houdt een stapel hetzelfde nummer van bandstuk naar bandstuk, door een ondergrondse band en door een splitter?
+3. Kan de mod op het juiste moment een splitter laten afslaan voor één stapel?
+4. Pakt een grijparm precies de gevolgde stapel op een volle, gemengde band, en niet zijn buur?
+5. Wat kost het volgen van veel stapels?
+
+Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wordt.
 
 ## Opbouw
-- **Rekenkern:** pure Lua zonder spel-API, met tests buiten Factorio. Krijgt programma, ingangsbeeld en tijd; geeft uitgangsbeeld en de status per element.
-- **Spelkoppeling:** blok plaatsen en weghalen, signalen lezen met `LuaEntity.get_signals`, schrijven via een verborgen constant combinator (`sections`, `set_slot`).
-- **Portaal:** GUI die alleen het programma bewerkt en de status toont.
-
-Nog niet bewezen: de draadaansluitingen van een eigen blok en het schrijven via de verborgen combinator in 2.1. Daarom eerst een proef: blok plaatsen, één signaal lezen en schrijven.
+- **Rekenkern:** pure Lua zonder spel-API, met tests buiten Factorio.
+- **Spelkoppeling:** blok, I/O-koppeling, toestellen lezen en schakelen.
+- **Volgsysteem:** bandennet, bestellingen en stapels volgen.
+- **Portaal:** GUI die het programma bewerkt en de status toont.
 
 ## Keuzes van Claude (controleer deze)
-1. **Laden zoals bij S7.** Wijzigingen werken pas na de knop "Laden", zodat een half getekend netwerk de fabriek niet aanstuurt.
-2. **Woorden zijn 32-bit.** In S7 is een woord 16-bit (tot 32767), maar Factorio-signalen worden vaak groter. Gevolg: `MW10` en `M10.0` zijn losse waarden en overlappen niet.
-3. **Stroom.** Het blok verbruikt stroom. Zonder stroom of in STOP staan alle uitgangen uit en beginnen timers opnieuw.
-4. **Scan.** Elke tick, per blok instelbaar op trager voor de prestaties.
-5. **Vrijspelen** samen met het circuitnetwerk.
-6. **Kwaliteit.** Een tag kiest een signaal inclusief kwaliteit; standaard normaal.
-7. **Programma kwijt bij weghalen.** In versie 1 en 2 verdwijnt het programma als het blok wordt afgebroken of vernield. Bewaren komt met kopiëren en blueprints in versie 3.
+1. Rode draad voor uitgangen.
+2. Toestellen worden rechtstreeks gelezen en geschakeld; de draad is de aansluiting.
+3. **Laden zoals bij S7:** wijzigingen werken pas na de knop "Laden".
+4. **Woorden zijn 32-bit** (S7: 16-bit), want Factorio-signalen worden vaak groter dan 32767. `MW10` en `M10.0` overlappen niet.
+5. Het blok verbruikt stroom; zonder stroom of in STOP staan de uitgangen uit.
+6. Master en PLC's communiceren zonder draad.
+7. Het programma gaat verloren als het blok wordt afgebroken, tot versie 5.
 
 ## Overgelaten aan de bouwer
-Afmetingen van het raster, uiterlijk en iconen, recept, indeling van de Lua-bestanden.
+Rastergrootte, uiterlijk, recept, scaninterval, indeling van de Lua-bestanden.
