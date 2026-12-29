@@ -86,7 +86,7 @@ Zoals de logistieke robots in het spel, maar dan over de banden.
 - Ook een eenmalige opdracht kan: "breng 100 platen van A naar B".
 
 ### Magazijnbeheer
-- Werkt met veel kisten of magazijnen. Elke gewone container telt mee, ook die uit een magazijnmod; geen enkele magazijnmod is verplicht.
+- Werkt met veel kisten of magazijnen. Elke gewone container telt mee, ook die uit een magazijnmod; geen enkele magazijnmod is verplicht. Met Warehousing Enhanced werkt de mod samen zonder er code uit over te nemen of haar te bundelen.
 - **Sorteren:** bulk komt binnen en gaat automatisch naar het juiste magazijn (dit magazijn staal, dat magazijn koper).
 - **Gemengde magazijnen** mogen ook. Bij het uitnemen kies je wat eruit komt (ijzer, koper), zodat het gesorteerd de band op gaat.
 - Een overzicht toont wat waar ligt.
