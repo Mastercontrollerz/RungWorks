@@ -1,4 +1,4 @@
-# RungWorks: ontwerp (29-12-2026, versie 7)
+# RungWorks: ontwerp (29-12-2026, versie 8)
 
 Status: goedgekeurd op 29-12-2026. *RungWorks* is een werknaam.
 
@@ -83,6 +83,13 @@ Er is één PLC-blok. Per blok kiest de speler een rol: **banden**, **vloeistoff
 - Route: de mod loopt het bandennet af van bron naar afleverpunt en weet welke splitters en armen geschakeld moeten worden.
 - Alleen bestelde stapels worden gevolgd, om het spel snel te houden.
 
+### Sorter: ring en reject-lijn
+Zoals een sorteerinstallatie met karretjes op een rail: producten gaan op een **ring** en worden bij de juiste module door een splitter afgevoerd.
+- Wat niet afgeleverd kan worden (module vol, uit of afgebroken) blijft niet staan: het rijdt verder en kan via de ring **terug naar de stock**.
+- Kan dat niet, dan gaat het naar een **reject-lijn**, die terugloopt of in een reject-kist eindigt. Een sorter heeft er altijd een.
+- De reject-kist wordt **eerst leeggemaakt**: pas daarna komt hetzelfde product uit de stock.
+- Voorstel van Claude: de PLC zet niets nieuws op de ring als die te vol raakt (instelbare grens), anders loopt de ring vast.
+
 ### Beheersysteem: vraag en aanbod
 Zoals de logistieke robots in het spel, maar dan over de banden.
 - Een kist of magazijn krijgt een rol: **aanbod** (hier mag uit gehaald worden) of **vraag** (item en gewenste voorraad).
@@ -94,6 +101,15 @@ Zoals de logistieke robots in het spel, maar dan over de banden.
 - **Sorteren:** bulk komt binnen en gaat automatisch naar het juiste magazijn (dit magazijn staal, dat magazijn koper).
 - **Gemengde magazijnen** mogen ook. Bij het uitnemen kies je wat eruit komt (ijzer, koper), zodat het gesorteerd de band op gaat.
 - Een overzicht toont wat waar ligt.
+
+### PLC in STOP of afgebroken
+In STOP of zonder stroom staan de uitgangen uit (zoals bij S7). Wordt het blok afgebroken, dan worden alle banden, splitters en grijparmen weer gewoon vrij.
+
+### Space Age
+- Een bestelling noemt item én **kwaliteit**.
+- **Bedorven** items vallen uit de bestelling, gaan naar de reject-lijn en worden opnieuw besteld.
+- **Gestapelde banden:** tellen per item, niet per plek op de band.
+- **Planeten:** een masterdraad stopt per oppervlak; elke planeet of platform krijgt een eigen master.
 
 ## Extra functies
 - **Eigen namen:** de speler kan elke PLC, module en kist hernoemen ("IJzerfabriek", "Tandwielfabriek"). Meldingen gebruiken die naam.
@@ -122,24 +138,26 @@ Overgenomen:
 Beslist:
 1. De PLC stuurt gewone banden aan; banden onder PLC-regie krijgen een zichtbare markering. Geen aparte PLC-banden.
 2. De master is verbonden met draad.
-3. Eén PLC-blok met vier rollen. Vloeistoffen en energie komen na versie 6.
+3. Eén PLC-blok met vier rollen. Energie komt in versie 6, vloeistoffen en stations in versie 10.
 
 Aandachtspunten:
 - Het basisspel heeft geen windmolens; die stap kan alleen met een andere mod.
 - Zonnepanelen leveren altijd; stoom gaat in het basisspel vóór de accumulatoren. Een andere volgorde moet de PLC afdwingen met stroomschakelaars.
 
 ## Versies
+Eerst elke versie speelbaar. Nadruk: banden en sorter, daarna het grote magazijn, daarna energie.
+
 0. **Proef** (zie hieronder).
 1. Basis: PLC-blok, aanklikbare I/O, I/O-kaart, eigen namen.
 2. Ladder: bits, NO, NC, spoel, set, reset, parallelle takken, TON, RUN/STOP, live oplichten, forceren, simulatiemodus met uitleg, voorbeeldprogramma's.
-3. Volgen en afleveren: banden, ondergronds, splitters, grijparmen. Eerste opdracht "van A naar B", energiestand voor banden.
+3. **Sorter:** stapels volgen (banden, ondergronds, splitters, grijparmen), "van A naar B", ring, reject-lijn en reject-kist, energiestand voor banden.
 4. Beheersysteem: aanbod- en vraagkisten, wachtrij, automatisch leveren, prioriteit, storingslijst, noodstop, onderhoudsstand, statuslamp, voorraadwaarschuwing.
-5. Magazijnbeheer: sorteren, gemengde magazijnen, overzicht, overschot terugsturen, trendgrafiek.
-6. Meerdere PLC's met master en masterdraad.
-7. Ladder uitgebreid: woorden, tellers, overige timers, flanken, vergelijken, MOVE, rekenen.
-8. Code en structuur: FC, FB, datablocks, beperkte SCL (`IF`, `CASE`, `FOR`), kopiëren en blueprints, module kopiëren.
-9. Stroomverbruik van banden en splitters.
-10. Rollen: energie, vloeistoffen, stations; JSON-import/export en UPS-monitor.
+5. **Mega-magazijn:** sorteren naar magazijnen, gemengde magazijnen, overzicht, overschot terugsturen, trendgrafiek.
+6. **Energie:** energierol (overschot/tekort, accu's, lastafschakeling) en stroomverbruik van banden en splitters.
+7. Meerdere PLC's met master en masterdraad.
+8. Ladder uitgebreid: woorden, tellers, overige timers, flanken, vergelijken, MOVE, rekenen.
+9. Code en structuur: FC, FB, datablocks, beperkte SCL (`IF`, `CASE`, `FOR`), kopiëren en blueprints, module kopiëren.
+10. Rollen vloeistoffen en stations; JSON-import/export en UPS-monitor.
 
 ## Proef
 Kleine wegwerpmod die in het spel antwoord geeft op:
@@ -164,7 +182,7 @@ Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wo
 3. **Laden zoals bij S7:** wijzigingen werken pas na de knop "Laden".
 4. **Woorden zijn 32-bit** (S7: 16-bit), want Factorio-signalen worden vaak groter dan 32767. `MW10` en `M10.0` overlappen niet.
 5. Het blok verbruikt stroom; zonder stroom of in STOP staan de uitgangen uit.
-6. Rollen energie, vloeistoffen en stations staan als laatste in de volgorde.
+6. De energierol komt na het magazijn; vloeistoffen en stations staan als laatste.
 7. Het programma gaat verloren als het blok wordt afgebroken, tot versie 8.
 8. De volgorde van de versies.
 9. Turbo-band 0,4 kW per tegel; splitters tellen als vijf tegels band van dezelfde kleur.
