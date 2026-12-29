@@ -1,6 +1,6 @@
-# RungWorks: ontwerp (29-12-2026, versie 9)
+# RungWorks: ontwerp (29-12-2026, versie 10)
 
-Status: goedgekeurd op 29-12-2026. *RungWorks* is een werknaam.
+Status: goedgekeurd op 29-12-2026 (v9). Nieuw in v10: proefresultaten, verdeling in blokken, knoppenbalk. *RungWorks* is een werknaam.
 
 ## Bedoeling
 Een Factorio-mod waarmee PLC's het hele bandensysteem aansturen. Je bouwt zelf modules (bijvoorbeeld voor tandwielen), een module vraagt wat ze nodig heeft, en precies die levering komt bij haar aan. Onderweg blijven de andere modules eraf. Opzet en gedrag zijn geïnspireerd op de Siemens S7.
@@ -56,6 +56,9 @@ Gekozen: **A**.
 - De I/O-kaart toont per adres: naam, toestel, plaats, draad, toestand, met een knop die naar de plek op de kaart springt.
 - Losse signalen op de draad blijven ook koppelbaar (bijvoorbeeld water < 500).
 
+### Knoppenbalk
+Knoppen in Factorio's snelkoppelingenbalk naast de hotbar, in de stijl van het spel: in- of uitgang toewijzen, I/O-overzicht openen, markeringen tonen of verbergen. Klik op een knop en dan op een band, splitter of arm; rechtsklik stopt. Sneltoetsen blijven als extra.
+
 ### Portaal
 Projectboom (OB1, later FC/FB/DB), tag-tabel, I/O-kaart, ladder-editor, watch-tabel, RUN/STOP, en later de lijst met bestellingen.
 
@@ -72,16 +75,24 @@ Er is één PLC-blok. Per blok kiest de speler een rol: **banden**, **vloeistoff
 - Een module vraagt: item, aantal, afleverpunt (bijvoorbeeld "minimaal 400 in de eindkist, anders bouwen").
 - De master houdt de wachtrij bij. Vragen naar hetzelfde item tellen op; elke bestelling houdt haar eigen stapels.
 - Aan de bron zet een grijparm precies dat aantal op de band; elke stapel wordt aan de bestelling gekoppeld.
+- De PLC telt per arm: is de bestelling vol, dan gaat de arm uit.
 - Verdwijnt een stapel onverwacht (opgeraapt, band afgebroken), dan wordt het tekort opnieuw besteld.
+
+### Verdelen over meerdere modules
+Alleen aftellen is niet genoeg: een module die na elk verbruikt item bijbestelt, houdt haar arm open en laat niets voorbij.
+- **Ondergrens:** pas bijbestellen onder een minimum, dan in een keer aanvullen tot het gewenste aantal.
+- **Blokken om de beurt:** de bron levert per module een aaneengesloten blok. Een arm staat alleen aan als alles wat hij kan pakken van zijn eigen blok is, en uit op de grens van twee blokken.
+- **Tekort:** verbruiken de modules meer dan de bron levert, dan krijgt iedereen om de beurt een blok. Een hogere prioriteit geeft meer blokken per beurt.
 
 ### Volgen op de band
 - Elke stapel op een band heeft een nummer en een plaats (`get_detailed_contents`: `unique_id`, `position`). Het nummer geldt alleen zolang het item op banden ligt.
-- Grijparm: kan niet op nummer kiezen. De PLC zet de arm aan wanneer de juiste stapel voor hem ligt, volgt de hand, en herkent de stapel opnieuw op de volgende band.
+- Grijparm: kan niet op nummer kiezen, ook niet door hem op het juiste moment aan te zetten (op een volle band pakt hij de buur). De PLC kiest op itemsoort (filter), telt aantallen en houdt de arm uit zolang het blok van een ander passeert. Na een arm heeft de stapel een nieuw nummer en wordt ze opnieuw gekoppeld.
+- Een band schakelen gaat via de circuitbesturing; `disabled_by_script` werkt niet op banden.
 - Splitter: in 2.1 stuurbaar op invoervoorrang, uitvoervoorrang en filter. Voorrang laat bij een volle uitgang toch de andere kant toe; een filter is strikt maar kiest op itemsoort. De PLC schakelt op het moment dat de stapel aankomt.
 - Ondergrondse band: heeft eigen lijnen voor het ondergrondse stuk, gedeeld tussen beide uiteinden.
 - Gemengde band: elke stapel heeft zijn eigen soort en plaats.
 - Route: de mod loopt het bandennet af van bron naar afleverpunt en weet welke splitters en armen geschakeld moeten worden.
-- Alleen bestelde stapels worden gevolgd, om het spel snel te houden.
+- Alleen bestelde stapels worden gevolgd, en banden worden alleen bij armen en splitters gelezen, niet overal elke tick.
 
 ### Sorter: ring en reject-lijn
 Zoals een sorteerinstallatie met karretjes op een rail: producten gaan op een **ring** en worden bij de juiste module door een splitter afgevoerd.
@@ -172,8 +183,17 @@ Kleine wegwerpmod die in het spel antwoord geeft op:
 
 Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wordt.
 
+### Uitslag (29-12-2026, Factorio 2.1.28, express-banden)
+1. Banden schakelen werkt via draad, niet via `disabled_by_script`. Een grijparm uitzetten per script werkt.
+2. Ja: banden, hoeken, splitter en ondergrondse band.
+3. Ja, met weinig items op de band.
+4. **Nee:** twee van de twee keer pakte de arm een andere stapel. Daarom de blokken hierboven.
+5. 248 stapels op 36 bandstukken lezen: 0,91 ms (een meting).
+
+Blokken nagetest met twee armen: A bleef alles pakken wat van haar was, B vroeg 10 uit een blok van 20. B kreeg er precies 10 en A nam in 14 metingen niets van B's blok. Niet getest: blokken die elkaar raken, meer dan twee armen, meerdere itemsoorten door elkaar.
+
 ## Opbouw
-- **Rekenkern:** pure Lua zonder spel-API, met tests buiten Factorio (`mod/rungworks/core/plc.lua`, `tests/plc_test.lua`), en de sorterlogica (`core/sorter.lua`, `tests/sorter_test.lua`).
+- **Rekenkern:** pure Lua zonder spel-API, met tests buiten Factorio (`mod/rungworks/core/plc.lua`, `tests/plc_test.lua`), de sorterlogica (`core/sorter.lua`, `tests/sorter_test.lua`) en de verdeellogica (`core/verdeling.lua`, `tests/verdeling_test.lua`). Sorter en verdeling zijn nog niet aan elkaar gekoppeld.
 - **Spelkoppeling:** blok, I/O-koppeling, toestellen lezen en schakelen.
 - **Volgsysteem:** bandennet, bestellingen en stapels volgen.
 - **Beheersysteem:** rollen van kisten, wachtrij, routekeuze, sorteren.
