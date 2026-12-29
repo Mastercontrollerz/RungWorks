@@ -1,4 +1,4 @@
-# RungWorks: ontwerp (29-12-2026, versie 6)
+# RungWorks: ontwerp (29-12-2026, versie 7)
 
 Status: goedgekeurd op 29-12-2026. *RungWorks* is een werknaam.
 
@@ -63,7 +63,10 @@ Projectboom (OB1, later FC/FB/DB), tag-tabel, I/O-kaart, ladder-editor, watch-ta
 Netwerken als raster; parallelle takken met verticale verbindingen; spoelen rechts. Scan: ingangen lezen, netwerken van boven naar onder, uitgangen schrijven. Timers en tellers als in S7. Tijd in speltijd (60 ticks per seconde).
 
 ### Meerdere PLC's
-Eén PLC is master. De anderen melden zich bij naam aan en wisselen gegevens uit zonder draad, over de hele map.
+Eén PLC is master. De anderen zijn ermee verbonden met een masterdraad (via palen, zichtbaar op de map), melden zich bij naam aan en worden in vaste cycli uitgelezen. Zonder draadverbinding geen communicatie.
+
+### Rollen
+Er is één PLC-blok. Per blok kiest de speler een rol: **banden**, **vloeistoffen**, **energie** of **stations**. De rol bepaalt welke toestellen en vensters het blok aanbiedt.
 
 ### Vraag en aanbod
 - Een module vraagt: item, aantal, afleverpunt (bijvoorbeeld "minimaal 400 in de eindkist, anders bouwen").
@@ -116,10 +119,10 @@ Overgenomen:
 - **Stationsregeling:** treinstations aansturen; de treinen zelf en de robots blijven zelfstandig.
 - **UPS-monitor** en **JSON-import/export** van programma's en netwerkinstellingen.
 
-Nog te beslissen:
-1. Eigen PLC-banden of gewone banden aansturen (nu: gewone banden).
-2. Masterverbinding met draad of draadloos (nu: draadloos).
-3. Vier soorten PLC (banden, vloeistoffen, energie, stations) of één PLC met vier rollen.
+Beslist:
+1. De PLC stuurt gewone banden aan; banden onder PLC-regie krijgen een zichtbare markering. Geen aparte PLC-banden.
+2. De master is verbonden met draad.
+3. Eén PLC-blok met vier rollen. Vloeistoffen en energie komen na versie 6.
 
 Aandachtspunten:
 - Het basisspel heeft geen windmolens; die stap kan alleen met een andere mod.
@@ -132,10 +135,11 @@ Aandachtspunten:
 3. Volgen en afleveren: banden, ondergronds, splitters, grijparmen. Eerste opdracht "van A naar B", energiestand voor banden.
 4. Beheersysteem: aanbod- en vraagkisten, wachtrij, automatisch leveren, prioriteit, storingslijst, noodstop, onderhoudsstand, statuslamp, voorraadwaarschuwing.
 5. Magazijnbeheer: sorteren, gemengde magazijnen, overzicht, overschot terugsturen, trendgrafiek.
-6. Meerdere PLC's met master.
+6. Meerdere PLC's met master en masterdraad.
 7. Ladder uitgebreid: woorden, tellers, overige timers, flanken, vergelijken, MOVE, rekenen.
 8. Code en structuur: FC, FB, datablocks, beperkte SCL (`IF`, `CASE`, `FOR`), kopiëren en blueprints, module kopiëren.
 9. Stroomverbruik van banden en splitters.
+10. Rollen: energie, vloeistoffen, stations; JSON-import/export en UPS-monitor.
 
 ## Proef
 Kleine wegwerpmod die in het spel antwoord geeft op:
@@ -160,7 +164,7 @@ Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wo
 3. **Laden zoals bij S7:** wijzigingen werken pas na de knop "Laden".
 4. **Woorden zijn 32-bit** (S7: 16-bit), want Factorio-signalen worden vaak groter dan 32767. `MW10` en `M10.0` overlappen niet.
 5. Het blok verbruikt stroom; zonder stroom of in STOP staan de uitgangen uit.
-6. Master en PLC's communiceren zonder draad.
+6. Rollen energie, vloeistoffen en stations staan als laatste in de volgorde.
 7. Het programma gaat verloren als het blok wordt afgebroken, tot versie 8.
 8. De volgorde van de versies.
 9. Turbo-band 0,4 kW per tegel; splitters tellen als vijf tegels band van dezelfde kleur.
