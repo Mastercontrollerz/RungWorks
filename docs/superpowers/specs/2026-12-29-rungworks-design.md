@@ -183,7 +183,7 @@ Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wo
 4. **Woorden zijn 32-bit** (S7: 16-bit), want Factorio-signalen worden vaak groter dan 32767. `MW10` en `M10.0` overlappen niet.
 5. Het blok verbruikt stroom; zonder stroom of in STOP staan de uitgangen uit.
 6. De energierol komt na het magazijn; vloeistoffen en stations staan als laatste.
-7. Het programma gaat verloren als het blok wordt afgebroken, tot versie 8.
+7. Het programma gaat verloren als het blok wordt afgebroken, tot versie 9.
 8. De volgorde van de versies.
 9. Turbo-band 0,4 kW per tegel; splitters tellen als vijf tegels band van dezelfde kleur.
 
