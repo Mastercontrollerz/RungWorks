@@ -1,4 +1,4 @@
-# RungWorks: ontwerp (29-12-2026, versie 8)
+# RungWorks: ontwerp (29-12-2026, versie 9)
 
 Status: goedgekeurd op 29-12-2026. *RungWorks* is een werknaam.
 
@@ -90,6 +90,9 @@ Zoals een sorteerinstallatie met karretjes op een rail: producten gaan op een **
 - De reject-kist wordt **eerst leeggemaakt**: pas daarna komt hetzelfde product uit de stock.
 - Voorstel van Claude: de PLC zet niets nieuws op de ring als die te vol raakt (instelbare grens), anders loopt de ring vast.
 
+### Baanrollen
+Een stuk band krijgt een rol door het aan te klikken: **invoer**, **ring**, **afvoer** (met de module) of **reject-lijn**. Elke rol heeft een eigen zichtbare markering, en de sorter volgt de lijn zoals aangeduid. Voorstel van Claude: eerst rollen op gewone banden; eigen bandtypes kunnen later als het nodig blijkt.
+
 ### Beheersysteem: vraag en aanbod
 Zoals de logistieke robots in het spel, maar dan over de banden.
 - Een kist of magazijn krijgt een rol: **aanbod** (hier mag uit gehaald worden) of **vraag** (item en gewenste voorraad).
@@ -170,7 +173,7 @@ Kleine wegwerpmod die in het spel antwoord geeft op:
 Lukt 2 tot 4 niet, dan komt dit ontwerp terug op tafel voor er verder gebouwd wordt.
 
 ## Opbouw
-- **Rekenkern:** pure Lua zonder spel-API, met tests buiten Factorio (`mod/rungworks/core/plc.lua`, `tests/plc_test.lua`).
+- **Rekenkern:** pure Lua zonder spel-API, met tests buiten Factorio (`mod/rungworks/core/plc.lua`, `tests/plc_test.lua`), en de sorterlogica (`core/sorter.lua`, `tests/sorter_test.lua`).
 - **Spelkoppeling:** blok, I/O-koppeling, toestellen lezen en schakelen.
 - **Volgsysteem:** bandennet, bestellingen en stapels volgen.
 - **Beheersysteem:** rollen van kisten, wachtrij, routekeuze, sorteren.
