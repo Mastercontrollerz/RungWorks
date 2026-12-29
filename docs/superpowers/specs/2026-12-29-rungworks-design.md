@@ -30,7 +30,8 @@ Gekozen: **editor in het spel**, omdat live meekijken het hart van het idee is. 
 
 ### Blok
 - Een eigen blok met een ingangskant en een uitgangskant, elk rood en groen. Elk blok heeft zijn eigen programma.
-- Een ingangssignaal is de som van rood en groen.
+- Een ingangssignaal is de som van rood en groen. Een signaal dat ontbreekt, telt als 0.
+- Een nieuw blok staat in STOP.
 - Uitgangen gaan op beide uitgangsdraden.
 
 ### Portaal
@@ -39,7 +40,7 @@ Openen door op het blok te klikken: projectboom (OB1, later FC/FB/DB), tag-tabel
 ### Adressen en tags
 | Tag | Betekenis |
 |---|---|
-| Ingangsbit `I0.0` | voorwaarde op een signaal, bijvoorbeeld water < 500 |
+| Ingangsbit `I0.0` | vergelijking van een signaal met een vast getal (=, ≠, <, >, ≤, ≥), bijvoorbeeld water < 500 |
 | Ingangswoord `IW2` | de waarde van een signaal |
 | Uitgangsbit `Q0.0` | stuurt een signaal met waarde 1 |
 | Uitgangswoord `QW4` | stuurt een signaal met de waarde van het woord |
