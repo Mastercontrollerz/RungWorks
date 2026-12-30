@@ -64,6 +64,32 @@ function M.instelling(naam, waarde)
   return true
 end
 
+-- Haal een toestel uit het systeem.
+function M.wis(e)
+  local n = e.unit_number
+  local u = storage.uitgangen[n]
+  if u then
+    u.splitter.splitter_filter = nil
+    u.splitter.splitter_output_priority = "none"
+    storage.uitgangen[n] = nil
+  end
+  for k, v in pairs(storage.uitgangen) do
+    if v.kist == e then storage.uitgangen[k] = nil; uitgang.dicht(v.splitter, v.kant) end
+  end
+  for k, b in pairs(storage.bronnen) do
+    if b.arm == e or b.kist == e then
+      if b.wacht then sorter.weg(storage.s, "p" .. k) end
+      b.arm.disabled_by_script = false
+      storage.bronnen[k] = nil
+    end
+  end
+  if storage.ring.rol[n] == "invoer" and storage.poorten[n] then
+    e.get_or_create_control_behavior().circuit_enable_disable = false
+    storage.poorten[n] = nil
+  end
+  ring.duid_aan(e, nil)
+end
+
 ---------------------------------------------------------------- uitgangen
 
 -- De banden van de afvoer: vanaf de splitter tot waar de band stopt.
@@ -327,6 +353,15 @@ function M.tik()
   local stapels = ring.scan()
   local gezien = {}
   for _, st in ipairs(stapels) do gezien[st.id] = true end
+
+  -- Bedorven stapels tellen niet meer en gaan naar de reject.
+  for _, st in ipairs(stapels) do
+    local oud = s.stapels[st.id]
+    if oud and oud.item ~= st.item then
+      sorter.bedorven(s, st.id)
+      storage.weg[st.id] = "reject"
+    end
+  end
 
   for _, u in pairs(storage.uitgangen) do doe_uitgang(u) end
   registreer(stapels)

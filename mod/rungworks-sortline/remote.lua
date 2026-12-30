@@ -1,10 +1,14 @@
 -- Interface voor andere mods (PLC, Depot) en voor de automatische proeven.
 local werk = require("spel.werk")
 local ring = require("spel.ring")
+local aanduiden = require("spel.aanduiden")
 
 remote.add_interface("rungworks-sortline", {
   versie = function() return 1 end,
   aanduiden = function(e, rol) ring.duid_aan(e, rol) end,
+  rol = function(e) return ring.rol(e) end,
+  duid_ring = function(e) return aanduiden.duid_ring(e) end,
+  wijs_toe = function(modus, entities) return aanduiden.wijs_toe(modus, entities) end,
   koppel_uitgang = function(splitter, kist, rol) return werk.koppel_uitgang(splitter, kist, rol) end,
   bron = function(kist, arm, rol) werk.bron(kist, arm, rol) end,
   meld_aanbod = function(kist, arm) werk.bron(kist, arm, "stock") end,
