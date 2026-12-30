@@ -16,6 +16,30 @@ function M.init()
   storage.weg = storage.weg or {}       -- stapel -> "stock" of "reject"
   storage.kwijt = storage.kwijt or {}   -- stapel -> keren niet gezien
   storage.poorten = storage.poorten or {}
+  storage.gestart = storage.gestart or {} -- stapels die het meetpunt al eens zagen
+end
+
+local function bestaat(item, kwaliteit)
+  return prototypes.item[item] ~= nil and (kwaliteit == nil or prototypes.quality[kwaliteit] ~= nil)
+end
+
+-- Na het toevoegen of verwijderen van mods.
+function M.schoon()
+  sorter.schoon(storage.s, bestaat)
+  for n, b in pairs(storage.bronnen) do
+    if b.wacht and not bestaat(b.wacht.item, b.wacht.kwaliteit) then
+      sorter.weg(storage.s, "p" .. n)
+      b.wacht = nil
+    end
+  end
+end
+
+-- Is er geen klantuitgang meer voor deze kist, dan vervallen haar regels en bestellingen.
+local function vergeet(naam)
+  for _, u in pairs(storage.uitgangen) do
+    if u.rol == "klant" and u.naam == naam then return end
+  end
+  sorter.wis_doel(storage.s, naam)
 end
 
 local function naam_van(kist) return tostring(kist.unit_number) end
@@ -37,8 +61,10 @@ end
 function M.koppel_uitgang(splitter, kist, rol)
   local kant = afvoerkant(splitter)
   if not kant then return false, "ring" end
+  local vorig = storage.uitgangen[splitter.unit_number]
   storage.uitgangen[splitter.unit_number] = { splitter = splitter, kist = kist, kant = kant, rol = rol or "klant", gezien = {}, naam = naam_van(kist) }
   uitgang.dicht(splitter, kant)
+  if vorig then vergeet(vorig.naam) end
   return true
 end
 
@@ -72,9 +98,10 @@ function M.wis(e)
     u.splitter.splitter_filter = nil
     u.splitter.splitter_output_priority = "none"
     storage.uitgangen[n] = nil
+    vergeet(u.naam)
   end
   for k, v in pairs(storage.uitgangen) do
-    if v.kist == e then storage.uitgangen[k] = nil; uitgang.dicht(v.splitter, v.kant) end
+    if v.kist == e then storage.uitgangen[k] = nil; uitgang.dicht(v.splitter, v.kant); vergeet(v.naam) end
   end
   for k, b in pairs(storage.bronnen) do
     if b.arm == e or b.kist == e then
@@ -83,8 +110,10 @@ function M.wis(e)
       storage.bronnen[k] = nil
     end
   end
-  if storage.ring.rol[n] == "invoer" and storage.poorten[n] then
+  if storage.ring.rol[n] == "invoer" and storage.poorten[n] ~= nil then
     e.get_or_create_control_behavior().circuit_enable_disable = false
+    local anker = e.surface.find_entity("rungworks-sortline-poort", e.position)
+    if anker then anker.destroy() end
     storage.poorten[n] = nil
   end
   ring.duid_aan(e, nil)
@@ -126,10 +155,14 @@ local function plaats_in_kist(u, banden, item)
 end
 
 local function wil_hebben(u, banden, st)
-  if u.rol ~= "klant" then return storage.weg[st.id] == (u.rol == "retour" and "stock" or "reject") end
-  if not sorter.wil(storage.s, st.id, naam_van(u.kist)) then return false end
+  if u.rol ~= "klant" then
+    if storage.weg[st.id] ~= (u.rol == "retour" and "stock" or "reject") then return false end
+  elseif not sorter.wil(storage.s, st.id, naam_van(u.kist)) then
+    return false
+  end
+  -- Een volle kist krijgt niets: de stapel blijft rondrijden, anders loopt de ring vast.
   if not plaats_in_kist(u, banden, st.item) then
-    storing.meld("uitgang_vol", u.kist, { item = st.item })
+    storing.meld(u.rol == "reject" and "reject_vol" or "uitgang_vol", u.kist, { item = st.item })
     return false
   end
   return true
@@ -203,9 +236,14 @@ local function reject_bijwerken()
   storage.s.reject = reject
 end
 
-local function doe_bron(b, gesloten)
+local function doe_bron(n, b, gesloten)
   local arm, s = b.arm, storage.s
-  if b.wacht then return end
+  if b.wacht then
+    -- Na tien seconden met een lege hand komt die stapel niet meer: geef de reservering vrij.
+    if game.tick - b.wacht.sinds <= 600 or arm.held_stack.valid_for_read then return end
+    sorter.weg(s, "p" .. n)
+    b.wacht = nil
+  end
   if not gesloten or s.opRing >= s.maxOpRing then arm.disabled_by_script = true; return end
   local stock = {}
   if b.rol == "stock" then
@@ -263,9 +301,10 @@ local function doe_poorten(dicht)
       if not anker then
         anker = e.surface.create_entity({ name = "rungworks-sortline-poort", position = e.position, force = e.force })
         anker.destructible = false
-        anker.get_wire_connector(defines.wire_connector_id.circuit_red, true).connect_to(
-          e.get_wire_connector(defines.wire_connector_id.circuit_red, true), false, defines.wire_origin.script)
       end
+      -- Ook bij een hergebruikt anker: na slopen en herbouwen van de band is de draad weg.
+      anker.get_wire_connector(defines.wire_connector_id.circuit_red, true).connect_to(
+        e.get_wire_connector(defines.wire_connector_id.circuit_red, true), false, defines.wire_origin.script)
       local cb = e.get_or_create_control_behavior()
       cb.circuit_enable_disable = true
       cb.circuit_condition = {
@@ -278,28 +317,63 @@ end
 
 ---------------------------------------------------------------- tik
 
-local function doe_rondes(retour_kan)
+local function heeft_reject()
+  for _, u in pairs(storage.uitgangen) do
+    if u.rol == "reject" and u.splitter.valid and u.kist.valid then return true end
+  end
+  return false
+end
+
+local function kan_naar(rol, item)
+  for _, u in pairs(storage.uitgangen) do
+    if u.rol == rol and u.kist.valid and inhoud(u.kist).get_insertable_count(item) > 0 then return true end
+  end
+  return false
+end
+
+-- Een ronde telt pas vanaf de tweede keer langs het meetpunt: de eerste keer
+-- is de stapel nog niet de hele ring rond geweest.
+local function doe_rondes()
   for _, id in ipairs(ring.voorbij_meetpunt()) do
-    if storage.s.stapels[id] then
-      local st = storage.s.stapels[id]
-      local uit = sorter.einde_ring(storage.s, id, retour_kan(st.item))
-      if uit ~= "rond" then storage.weg[id] = uit end
+    local st = storage.s.stapels[id]
+    if st and not storage.gestart[id] then
+      storage.gestart[id] = true
+    elseif st then
+      local retour = kan_naar("retour", st.item)
+      if retour or kan_naar("reject", st.item) then
+        local uit = sorter.einde_ring(storage.s, id, retour)
+        if uit ~= "rond" then storage.weg[id] = uit end
+      else
+        storing.meld("reject_vol", nil, { item = st.item })
+      end
     end
   end
 end
 
-local function heeft_reject()
-  for _, u in pairs(storage.uitgangen) do
-    if u.rol == "reject" then return true end
+-- Bestellingen zonder uitgang of zonder plaats in de kist krijgen niets op de ring.
+local function blokkeer_bijwerken()
+  local s, banden = storage.s, {}
+  local onderweg = {}
+  for _, o in ipairs(s.orders) do
+    local k = o.doel .. "|" .. sorter.sleutel(o.item, o.kwaliteit)
+    onderweg[k] = (onderweg[k] or 0) + o.onderweg
   end
-  return false
-end
-
-local function retour_kan(item)
-  for _, u in pairs(storage.uitgangen) do
-    if u.rol == "retour" and u.kist.valid and inhoud(u.kist).get_insertable_count(item) > 0 then return true end
+  for _, o in ipairs(s.orders) do
+    local vrij, vol = false, nil
+    for n, u in pairs(storage.uitgangen) do
+      if u.rol == "klant" and u.naam == o.doel and u.splitter.valid and u.kist.valid then
+        banden[n] = banden[n] or afvoerbanden(u)
+        local k = o.doel .. "|" .. sorter.sleutel(o.item, o.kwaliteit)
+        if inhoud(u.kist).get_insertable_count(o.item) > onderweg_naar_kist(u, banden[n], o.item) + onderweg[k] then
+          vrij = true
+        else
+          vol = u.kist
+        end
+      end
+    end
+    sorter.blokkeer(s, o.id, not vrij)
+    if not vrij and vol and o.onderweg == 0 then storing.meld("uitgang_vol", vol, { item = o.item }) end
   end
-  return false
 end
 
 local function opruimen()
@@ -307,12 +381,8 @@ local function opruimen()
     if not (u.splitter.valid and u.kist.valid) then
       storing.meld("toestel_weg", u.splitter.valid and u.splitter or nil)
       if u.splitter.valid then uitgang.dicht(u.splitter, u.kant) end
-      if not u.kist.valid then
-        for _, o in ipairs(storage.s.orders) do
-          if o.doel == u.naam then sorter.zet_open(storage.s, o.doel, false) end
-        end
-      end
       storage.uitgangen[n] = nil
+      if not u.kist.valid then vergeet(u.naam) end
     end
   end
   for n, b in pairs(storage.bronnen) do
@@ -348,7 +418,8 @@ function M.tik()
   local gesloten = ring.gesloten()
   if gesloten then storing.weg("ring_open") elseif next(storage.ring.banden) then storing.meld("ring_open", nil) end
   storage.gesloten = gesloten
-  if heeft_reject() then storing.weg("geen_reject") elseif next(storage.uitgangen) then storing.meld("geen_reject", nil) end
+  local reject = heeft_reject()
+  if reject then storing.weg("geen_reject") elseif next(storage.uitgangen) then storing.meld("geen_reject", nil) end
 
   local stapels = ring.scan()
   local gezien = {}
@@ -365,7 +436,7 @@ function M.tik()
 
   for _, u in pairs(storage.uitgangen) do doe_uitgang(u) end
   registreer(stapels)
-  doe_rondes(retour_kan)
+  doe_rondes()
   zoek_kwijt(gezien)
   reject_bijwerken()
   -- Stapels die op weg naar buiten zijn tellen niet in de administratie, maar liggen er nog wel.
@@ -374,16 +445,22 @@ function M.tik()
     if not s.stapels[st.id] then los = los + st.aantal end
   end
   s.maxOpRing = math.floor(ring.capaciteit() * storage.vulgrens) - los
-  if game.tick % 60 < 2 then voorraad_bijwerken() end
-  for _, rol in ipairs({ "reject", "stock" }) do
-    for _, b in pairs(storage.bronnen) do
-      if b.rol == rol then doe_bron(b, gesloten) end
+  if game.tick % 60 < 2 then
+    voorraad_bijwerken()
+    for id in pairs(storage.gestart) do
+      if not s.stapels[id] then storage.gestart[id] = nil end
     end
   end
-  doe_poorten(s.opRing >= s.maxOpRing)
+  blokkeer_bijwerken()
+  for _, rol in ipairs({ "reject", "stock" }) do
+    for n, b in pairs(storage.bronnen) do
+      if b.rol == rol then doe_bron(n, b, gesloten and reject) end
+    end
+  end
+  doe_poorten(not reject or s.opRing >= s.maxOpRing)
 
   for _, o in ipairs(s.orders) do
-    if o.geleverd + o.onderweg == 0 and next(storage.bronnen) and s.opRing < s.maxOpRing then
+    if not o.geblokkeerd and o.geleverd + o.onderweg == 0 and next(storage.bronnen) and s.opRing < s.maxOpRing then
       local heeft = false
       for _, b in pairs(storage.bronnen) do
         if inhoud(b.kist).get_item_count(o.item) > 0 then heeft = true end

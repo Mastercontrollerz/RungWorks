@@ -74,7 +74,7 @@ for _, tab in ipairs(menu.TABS) do
 end
 
 -- Alle gebruikte teksten bestaan in beide talen.
-local CODES = { "geen_aanbod", "uitgang_vol", "stapel_weg", "ring_open", "toestel_weg", "geen_reject" }
+local CODES = { "geen_aanbod", "uitgang_vol", "stapel_weg", "ring_open", "toestel_weg", "geen_reject", "reject_vol" }
 for _, c in ipairs(CODES) do sleutels["storing_" .. c] = true end
 for _, r in ipairs({ "geen_kring", "band", "kist", "arm", "splitter", "minimum-maximum" }) do sleutels["reden_" .. r] = true end
 for _, taal in ipairs({ "nl", "en" }) do

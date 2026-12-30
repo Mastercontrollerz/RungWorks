@@ -22,5 +22,5 @@ remote.add_interface("rungworks-sortline", {
       capaciteit = ring.capaciteit(), storingen = storage.storingen,
     }
   end,
-  get_events = function() return { aankomst = "rungworks-sortline-aankomst" } end,
+  get_events = function() return { aankomst = "rungworks-sortline-aankomst", storing = "rungworks-sortline-storing" } end,
 })

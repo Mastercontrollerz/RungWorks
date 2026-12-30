@@ -49,7 +49,7 @@ function M.volgende(s, stock, max)
   if ruimte <= 0 then return nil end
   local beste, bron, voorraad
   for _, o in ipairs(s.orders) do -- staat in volgorde van bestellen
-    if is_open(s, o.doel) and o.aantal - o.geleverd - o.onderweg > 0
+    if is_open(s, o.doel) and not o.geblokkeerd and o.aantal - o.geleverd - o.onderweg > 0
         and (not beste or o.prioriteit > beste.prioriteit) then
       local k = sleutel(o.item, o.kwaliteit)
       if (s.reject[k] or 0) > 0 then
@@ -64,6 +64,12 @@ function M.volgende(s, stock, max)
     bron = bron, order = beste.id, doel = beste.doel, item = beste.item, kwaliteit = beste.kwaliteit,
     aantal = math.min(max, ruimte, voorraad, beste.aantal - beste.geleverd - beste.onderweg),
   }
+end
+
+-- Een geblokkeerde bestelling (geen plaats of geen uitgang) krijgt voorlopig niets op de ring.
+function M.blokkeer(s, id, geblokkeerd)
+  local o = M.order(s, id)
+  if o then o.geblokkeerd = geblokkeerd or nil end
 end
 
 -- Meld dat de lading van `volgende` als stapel `id` op de ring ligt.
@@ -167,6 +173,16 @@ end
 function M.regel(s, naam, item, kwaliteit, min, max)
   if not (min and max and min >= 1 and min <= max) then return false, "minimum-maximum" end
   M.module(s, naam)
+  local oud = s.regels[regelsleutel(naam, item, kwaliteit)]
+  if oud and (oud.min ~= min or oud.max ~= max) then
+    -- De bestelling van de oude regel vervalt; handmatige bestellingen blijven.
+    for i = #s.orders, 1, -1 do
+      local o = s.orders[i]
+      if o.regel and o.doel == naam and sleutel(o.item, o.kwaliteit) == sleutel(item, kwaliteit) then
+        table.remove(s.orders, i)
+      end
+    end
+  end
   s.regels[regelsleutel(naam, item, kwaliteit)] = { min = min, max = max, naam = naam, item = item, kwaliteit = kwaliteit }
   return true
 end
@@ -181,7 +197,35 @@ function M.voorraad(s, naam, item, kwaliteit, n)
     end
   end
   if n >= r.min then return nil end
-  return M.bestel(s, { doel = naam, item = item, kwaliteit = kwaliteit, aantal = r.max - n })
+  local id = M.bestel(s, { doel = naam, item = item, kwaliteit = kwaliteit, aantal = r.max - n })
+  M.order(s, id).regel = true
+  return id
+end
+
+-- De bestemming bestaat niet meer: haar regels en bestellingen vervallen.
+function M.wis_doel(s, naam)
+  for k, r in pairs(s.regels) do
+    if r.naam == naam then s.regels[k] = nil end
+  end
+  for i = #s.orders, 1, -1 do
+    if s.orders[i].doel == naam then table.remove(s.orders, i) end
+  end
+  s.modules[naam] = nil
+end
+
+-- Vergeet alles wat over producten gaat die niet meer bestaan (verwijderde mod).
+function M.schoon(s, bestaat)
+  for k, r in pairs(s.regels) do
+    if not bestaat(r.item, r.kwaliteit) then s.regels[k] = nil end
+  end
+  local weg = {}
+  for id, st in pairs(s.stapels) do
+    if not bestaat(st.item, st.kwaliteit) then weg[#weg + 1] = id end
+  end
+  for _, id in ipairs(weg) do neem(s, id) end
+  for i = #s.orders, 1, -1 do
+    if not bestaat(s.orders[i].item, s.orders[i].kwaliteit) then table.remove(s.orders, i) end
+  end
 end
 
 return M

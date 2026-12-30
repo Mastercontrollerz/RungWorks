@@ -1,3 +1,4 @@
+-- Marge boven de grens: wat op de ene tegel na de poort ligt komt nog aan.
 return {
   opzet = function(H, p)
     local t = H.sorter({ uitgangen = { { x = -8 } } })
@@ -17,7 +18,7 @@ return {
     end
     if tick < 9000 then return false end
     local s = H.sl("status")
-    H.meld(p.max >= s.capaciteit * 0.2 - 8 and p.max <= s.capaciteit * 0.2 + 8, "overvol-vulgrens", "hoogste=" .. p.max .. " capaciteit=" .. s.capaciteit)
+    H.meld(p.max >= s.capaciteit * 0.2 - 8 and p.max <= s.capaciteit * 0.2 + 16, "overvol-vulgrens", "hoogste=" .. p.max .. " capaciteit=" .. s.capaciteit)
     return true
   end,
 }

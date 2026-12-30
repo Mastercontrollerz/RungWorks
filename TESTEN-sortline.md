@@ -16,8 +16,10 @@ Zet `mod/rungworks-proef` uit als die nog aanstaat.
 9. Haal platen uit de kist tot onder 50. Wordt er aangevuld?
 10. Breek een stuk ring af. Staat er een storing, en stopt de inductie?
 
+11. Zet de reject-kist vol. Blijft de ring rijden en staat er "De reject-kist is vol"?
+
 Noteer bij elke stap wat je ziet, liefst met een schermafbeelding.
 
 ## Automatische proeven
 `python3 tests/sortline/draai.py` en `FACTORIO=<map> tests/spel/draai.sh <proef> 12100`
-(proeven staan in `tests/spel/rws-test/proeven/`), plus `tests/spel/draai-laden.sh`.
+(proeven staan in `tests/spel/rws-test/proeven/`), plus `tests/spel/draai-laden.sh` en `tests/spel/draai-weg.sh` (product uit een verwijderde mod).

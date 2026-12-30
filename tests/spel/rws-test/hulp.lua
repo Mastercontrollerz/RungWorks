@@ -64,7 +64,12 @@ function H.sorter(opties)
   local x0, y0, x1, y1 = -12, -4, 11, 3
   local t = { ring = {}, uit = {}, x0 = x0, y0 = y0, x1 = x1, y1 = y1 }
   local splitters = {}
-  for _, u in ipairs(opties.uitgangen or {}) do splitters[u.x] = u end
+  local heeft_reject = false
+  for _, u in ipairs(opties.uitgangen or {}) do
+    splitters[u.x] = u
+    if u.rol == "reject" then heeft_reject = true end
+  end
+  if not heeft_reject and not opties.zonder_reject then splitters[8] = { x = 8, rol = "reject" } end
   local function band(x, y, r)
     local e = H.bouw(BAND, x + 0.5, y + 0.5, r); t.ring[#t.ring + 1] = e; return e
   end
@@ -76,7 +81,7 @@ function H.sorter(opties)
       H.bouw(BAND, x + 1.5, y0 - 1.5, north)
       u.arm = H.bouw(ARM, x + 1.5, y0 - 2.5, south)
       u.kist = H.bouw("steel-chest", x + 1.5, y0 - 3.5, north)
-      t.uit[#t.uit + 1] = u
+      if u.rol == "reject" and not heeft_reject then t.reject = u else t.uit[#t.uit + 1] = u end
     else
       -- de tegel na een splitter hoort gewoon bij de ring
       band(x, y0, east)
@@ -86,6 +91,7 @@ function H.sorter(opties)
   for x = x1, x0 + 1, -1 do band(x, y1, west) end
   for y = y1, y0 + 1, -1 do band(x0, y, north) end
   for _, e in ipairs(t.ring) do sl("aanduiden", e, "ring") end
+  if t.reject then sl("koppel_uitgang", t.reject.splitter, t.reject.kist, "reject") end
   for _, u in ipairs(t.uit) do sl("koppel_uitgang", u.splitter, u.kist, u.rol or "klant") end
   return t
 end

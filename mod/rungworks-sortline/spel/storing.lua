@@ -12,6 +12,7 @@ function M.meld(code, entity, gegevens)
   end
   table.insert(storage.storingen, { sleutel = sleutel, code = code, plek = plek, gegevens = gegevens, tick = game.tick })
   if #storage.storingen > MAX then table.remove(storage.storingen, 1) end
+  script.raise_event("rungworks-sortline-storing", { code = code, entity = entity and entity.valid and entity or nil, gegevens = gegevens })
 end
 
 function M.weg(code)
@@ -23,7 +24,7 @@ end
 function M.wis_alles() storage.storingen = {} end
 
 -- Meldingen die vanzelf kunnen overgaan verdwijnen na tien seconden zonder herhaling.
-local TIJDELIJK = { geen_aanbod = true, uitgang_vol = true }
+local TIJDELIJK = { geen_aanbod = true, uitgang_vol = true, reject_vol = true }
 function M.lijst()
   for i = #storage.storingen, 1, -1 do
     local s = storage.storingen[i]

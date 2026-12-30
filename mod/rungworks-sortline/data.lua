@@ -19,7 +19,10 @@ data:extend({
   },
 })
 
-data:extend({ { type = "custom-event", name = "rungworks-sortline-aankomst" } })
+data:extend({
+  { type = "custom-event", name = "rungworks-sortline-aankomst" },
+  { type = "custom-event", name = "rungworks-sortline-storing" },
+})
 
 local ICOON = "__base__/graphics/icons/express-splitter.png"
 data:extend({
