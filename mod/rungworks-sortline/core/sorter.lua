@@ -7,6 +7,8 @@ local function sleutel(item, kwaliteit)
   return item
 end
 
+M.sleutel = sleutel
+
 function M.nieuw(opties)
   opties = opties or {}
   return {
@@ -97,6 +99,11 @@ function M.bedorven(s, id)
   return "reject"
 end
 
+-- Een gereserveerde stapel krijgt zijn echte nummer zodra hij op de band ligt.
+function M.hernoem(s, oud, nieuw)
+  s.stapels[nieuw], s.stapels[oud] = s.stapels[oud], nil
+end
+
 -- Een stapel die zonder bestelling op de ring komt (invoerlijn).
 function M.invoer(s, id, item, kwaliteit, aantal)
   s.stapels[id] = { item = item, kwaliteit = kwaliteit, aantal = aantal, rondes = 0 }
@@ -150,7 +157,7 @@ local function regelsleutel(naam, item, kwaliteit) return naam .. "|" .. sleutel
 function M.regel(s, naam, item, kwaliteit, min, max)
   if not (min and max and min >= 1 and min <= max) then return false, "minimum-maximum" end
   M.module(s, naam)
-  s.regels[regelsleutel(naam, item, kwaliteit)] = { min = min, max = max }
+  s.regels[regelsleutel(naam, item, kwaliteit)] = { min = min, max = max, naam = naam, item = item, kwaliteit = kwaliteit }
   return true
 end
 
