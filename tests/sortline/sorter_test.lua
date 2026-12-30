@@ -190,4 +190,13 @@ test("een andere kwaliteit telt niet", function()
   is(sorter.bij_afslag(s, 1, "A"), "door")
 end)
 
+test("een gewiste regel bestelt niet meer en trekt de openstaande bestelling in", function()
+  local s = maak()
+  sorter.regel(s, "A", "ijzer", nil, 10, 20)
+  sorter.voorraad(s, "A", "ijzer", nil, 0)
+  sorter.wis_regel(s, "A", "ijzer", nil)
+  is(#s.orders, 0)
+  is(sorter.voorraad(s, "A", "ijzer", nil, 0), nil)
+end)
+
 print(aantal .. " tests geslaagd")

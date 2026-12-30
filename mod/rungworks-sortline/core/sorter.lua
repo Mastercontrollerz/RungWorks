@@ -153,6 +153,16 @@ end
 
 local function regelsleutel(naam, item, kwaliteit) return naam .. "|" .. sleutel(item, kwaliteit) end
 
+function M.wis_regel(s, naam, item, kwaliteit)
+  s.regels[regelsleutel(naam, item, kwaliteit)] = nil
+  for i = #s.orders, 1, -1 do
+    local o = s.orders[i]
+    if o.doel == naam and sleutel(o.item, o.kwaliteit) == sleutel(item, kwaliteit) then
+      table.remove(s.orders, i)
+    end
+  end
+end
+
 -- Onder `min` wordt aangevuld tot `max`.
 function M.regel(s, naam, item, kwaliteit, min, max)
   if not (min and max and min >= 1 and min <= max) then return false, "minimum-maximum" end

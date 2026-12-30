@@ -20,6 +20,16 @@ function M.weg(code)
   end
 end
 
-function M.lijst() return storage.storingen end
+function M.wis_alles() storage.storingen = {} end
+
+-- Meldingen die vanzelf kunnen overgaan verdwijnen na tien seconden zonder herhaling.
+local TIJDELIJK = { geen_aanbod = true, uitgang_vol = true }
+function M.lijst()
+  for i = #storage.storingen, 1, -1 do
+    local s = storage.storingen[i]
+    if TIJDELIJK[s.code] and game.tick - s.tick > 600 then table.remove(storage.storingen, i) end
+  end
+  return storage.storingen
+end
 
 return M

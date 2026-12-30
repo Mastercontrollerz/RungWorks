@@ -20,3 +20,21 @@ data:extend({
 })
 
 data:extend({ { type = "custom-event", name = "rungworks-sortline-aankomst" } })
+
+local ICOON = "__base__/graphics/icons/express-splitter.png"
+data:extend({
+  {
+    type = "selection-tool", name = "rungworks-sortline-aanduider", icon = ICOON, stack_size = 1,
+    hidden = true, flags = { "only-in-cursor", "spawnable", "not-stackable" },
+    select = { border_color = { 0.2, 0.9, 0.2 }, mode = { "buildable-type", "same-force" }, cursor_box_type = "entity" },
+    alt_select = { border_color = { 0.9, 0.3, 0.2 }, mode = { "buildable-type", "same-force" }, cursor_box_type = "not-allowed" },
+  },
+  {
+    type = "custom-input", name = "rungworks-sortline-menu", key_sequence = "CONTROL + SHIFT + S",
+  },
+  {
+    type = "shortcut", name = "rungworks-sortline-menu", action = "lua",
+    associated_control_input = "rungworks-sortline-menu",
+    icon = ICOON, icon_size = 64, small_icon = ICOON, small_icon_size = 64,
+  },
+})
