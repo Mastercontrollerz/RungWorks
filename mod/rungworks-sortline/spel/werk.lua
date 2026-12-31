@@ -251,7 +251,7 @@ local function doe_bron(n, b, gesloten)
       stock[sorter.sleutel(st.name, st.quality)] = st.count
     end
   end
-  local lading = sorter.volgende(s, stock, 1)
+  local lading = sorter.volgende(s, stock, 1, naam_van(b.kist))
   if not lading or lading.bron ~= b.rol then
     arm.disabled_by_script = true
     return

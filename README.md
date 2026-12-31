@@ -11,3 +11,10 @@ Interface `rungworks-sortline` (versie 1): `meld_aanbod(kist, arm)`, `bestel(kis
 `get_events()` met de gebeurtenissen `rungworks-sortline-aankomst` en `rungworks-sortline-storing`.
 
 Zonder reject-kist wordt er niets op de ring gezet. Een volle reject- of ontvangstkist laat stapels rondrijden.
+
+## RungWorks Depot
+Centraal magazijn met 24 ingebouwde bandaansluitingen per lange zijde (`mod/rungworks-depot`), werkt met of zonder SortLine. Testen: `TESTEN-depot.md`.
+
+Interface `rungworks-depot` (versie 1): `magazijnen()`, `stel_poort(entity, zijde, nr, modus, item, kwaliteit)`,
+`grens(entity, item, min, max, kwaliteit)`, `bestel(entity, item, aantal, banden, kwaliteit)`, `status(entity)`,
+`get_events()` met de gebeurtenis `rungworks-depot-tekort`.

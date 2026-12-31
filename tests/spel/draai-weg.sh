@@ -1,12 +1,13 @@
 #!/bin/sh
-# Maakt een wereld met een extra product en laadt haar zonder die mod.
+# Maakt een wereld met een extra product en laadt haar zonder die mod. Gebruik: draai-weg.sh [proef]
 set -eu
+proef=${1:-weg}
 hoofd=$(cd "$(dirname "$0")/../.." && pwd)
 : "${FACTORIO:?zet FACTORIO op de map van de headless server}"
 werk=$(mktemp -d); trap 'rm -rf "$werk"' EXIT
 mkdir "$werk/mods"
-cp -r "$hoofd/mod/rungworks-sortline" "$hoofd/tests/spel/rws-test" "$hoofd/tests/spel/rws-weg" "$werk/mods/"
-echo 'return "weg"' > "$werk/mods/rws-test/keuze.lua"
+cp -r "$hoofd/mod/rungworks-sortline" "$hoofd/mod/rungworks-depot" "$hoofd/tests/spel/rws-test" "$hoofd/tests/spel/rws-weg" "$werk/mods/"
+echo "return \"$proef\"" > "$werk/mods/rws-test/keuze.lua"
 rm -f "$FACTORIO/script-output/rws-test.txt"
 "$FACTORIO/bin/x64/factorio" --mod-directory "$werk/mods" --create "$werk/w.zip" > "$werk/log" 2>&1 || { grep -iA8 error "$werk/log"; exit 1; }
 rm -r "$werk/mods/rws-weg"

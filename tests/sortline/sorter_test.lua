@@ -238,4 +238,12 @@ test("producten die niet meer bestaan worden opgeruimd", function()
   is(#s.orders, 0); is(next(s.regels), nil); is(s.opRing, 1); is(s.stapels[1], nil)
 end)
 
+test("een bron vult nooit een bestelling voor haar eigen kist", function()
+  local s = maak()
+  sorter.bestel(s, order("A", 4))
+  is(sorter.volgende(s, { ijzer = 9 }, 1, "A"), nil)
+  sorter.bestel(s, order("B", 4))
+  is(sorter.volgende(s, { ijzer = 9 }, 1, "A").doel, "B")
+end)
+
 print(aantal .. " tests geslaagd")

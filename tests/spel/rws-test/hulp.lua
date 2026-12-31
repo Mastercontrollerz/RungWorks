@@ -110,7 +110,7 @@ function H.tel(e, item) return e.get_item_count(item or "iron-plate") end
 -- Alles wat los op de ring ligt, per item.
 function H.op_ring(t, item)
   local gezien, n = {}, 0
-  for _, e in ipairs(t.ring) do
+  for _, e in ipairs(t.ring) do if e.valid then
     for i = 1, e.get_max_transport_line_index() do
       for _, d in ipairs(e.get_transport_line(i).get_detailed_contents()) do
         if not gezien[d.unique_id] and (not item or d.stack.name == item) then
@@ -118,8 +118,48 @@ function H.op_ring(t, item)
         end
       end
     end
-  end
+  end end
   return n
+end
+
+local function dp(f, ...) return remote.call("rungworks-depot", f, ...) end
+H.dp = dp
+
+-- Magazijn op (0,0). Geeft de entiteit; `staand` draait het een kwartslag.
+function H.depot(staand)
+  H.vlak(); H.stroom()
+  return H.bouw("rungworks-depot-magazijn" .. (staand and "-staand" or ""), 0, 0, north, { raise_built = true })
+end
+
+-- Band van `n` tegels net buiten aansluiting `zijde`..`nr`; in = naar het gebouw toe.
+function H.poortband(zijde, nr, richting, n, staand)
+  local lang = -12.5 + nr
+  local teken = zijde == "a" and -1 or 1
+  local uit_richting = staand and (teken < 0 and west or east) or (teken < 0 and north or south)
+  local terug = { [north] = south, [south] = north, [east] = west, [west] = east }
+  local lijst = {}
+  for i = 1, n or 2 do
+    local af = teken * (3.5 + i)
+    local x, y = lang, af
+    if staand then x, y = af, lang end
+    lijst[i] = H.bouw(BAND, x, y, richting == "in" and terug[uit_richting] or uit_richting)
+  end
+  return lijst
+end
+
+function H.voer(banden, item)
+  local b = banden[#banden]
+  for i = 1, 2 do b.get_transport_line(i).insert_at_back({ name = item, count = 1 }) end
+end
+
+function H.op_banden(lijsten, item)
+  local t = { ring = {} }
+  for _, l in ipairs(lijsten) do for _, b in ipairs(l) do t.ring[#t.ring + 1] = b end end
+  return H.op_ring(t, item)
+end
+
+function H.poorten(m)
+  return m.surface.count_entities_filtered({ name = "rungworks-depot-poort" })
 end
 
 return H

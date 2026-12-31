@@ -1,0 +1,9 @@
+{
+  "name": "rungworks-depot",
+  "version": "0.1.0",
+  "title": "RungWorks Depot",
+  "author": "Mastercontrollerz",
+  "factorio_version": "2.1",
+  "dependencies": ["base >= 2.1", "? rungworks-sortline", "? quality", "? space-age"],
+  "description": "Centraal magazijn met ingebouwde bandaansluitingen."
+}

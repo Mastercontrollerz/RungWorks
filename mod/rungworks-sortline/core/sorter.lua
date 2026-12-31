@@ -44,12 +44,13 @@ function M.in_reject(s, item, kwaliteit) return s.reject[sleutel(item, kwaliteit
 
 -- Wat moet er nu op de ring? `stock` is { [item of "item/kwaliteit"] = aantal }, `max` de stapelgrootte.
 -- De reject-voorraad gaat altijd voor de stock.
-function M.volgende(s, stock, max)
+-- `zelf` is de kist waaruit geladen wordt: die mag zichzelf niet bevoorraden.
+function M.volgende(s, stock, max, zelf)
   local ruimte = s.maxOpRing - s.opRing
   if ruimte <= 0 then return nil end
   local beste, bron, voorraad
   for _, o in ipairs(s.orders) do -- staat in volgorde van bestellen
-    if is_open(s, o.doel) and not o.geblokkeerd and o.aantal - o.geleverd - o.onderweg > 0
+    if o.doel ~= zelf and is_open(s, o.doel) and not o.geblokkeerd and o.aantal - o.geleverd - o.onderweg > 0
         and (not beste or o.prioriteit > beste.prioriteit) then
       local k = sleutel(o.item, o.kwaliteit)
       if (s.reject[k] or 0) > 0 then
