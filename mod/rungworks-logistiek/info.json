@@ -1,0 +1,9 @@
+{
+  "name": "rungworks-logistiek",
+  "version": "0.1.0",
+  "title": "RungWorks Logistics",
+  "author": "Mastercontrollerz",
+  "factorio_version": "2.1",
+  "dependencies": ["base >= 2.1", "rungworks-depot", "? rungworks-sortline", "? quality", "? space-age"],
+  "description": "Een scherm voor het hele netwerk; bestelt tekorten in het magazijn bij de sorter."
+}

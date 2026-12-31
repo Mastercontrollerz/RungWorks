@@ -22,5 +22,12 @@ remote.add_interface("rungworks-sortline", {
       capaciteit = ring.capaciteit(), storingen = storage.storingen,
     }
   end,
+  -- Heeft deze kist een ontvangstuitgang op de ring?
+  klant = function(kist)
+    for _, u in pairs(storage.uitgangen) do
+      if u.rol == "klant" and u.kist == kist and u.splitter.valid then return true end
+    end
+    return false
+  end,
   get_events = function() return { aankomst = "rungworks-sortline-aankomst", storing = "rungworks-sortline-storing" } end,
 })

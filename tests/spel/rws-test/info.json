@@ -1,2 +1,2 @@
 { "name": "rws-test", "version": "0.0.1", "title": "SortLine proeven", "author": "test",
-  "factorio_version": "2.1", "dependencies": ["base >= 2.1", "? rungworks-sortline", "? rungworks-depot"] }
+  "factorio_version": "2.1", "dependencies": ["base >= 2.1", "? rungworks-sortline", "? rungworks-depot", "? rungworks-logistiek"] }

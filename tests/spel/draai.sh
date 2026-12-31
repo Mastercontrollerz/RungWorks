@@ -7,8 +7,8 @@ hoofd=$(cd "$(dirname "$0")/../.." && pwd)
 : "${FACTORIO:?zet FACTORIO op de map van de headless server}"
 werk=$(mktemp -d); trap 'rm -rf "$werk"' EXIT
 mkdir "$werk/mods"
-# MODS kiest welke mods meedraaien, standaard allebei.
-for m in ${MODS:-rungworks-sortline rungworks-depot}; do cp -r "$hoofd/mod/$m" "$werk/mods/"; done
+# MODS kiest welke mods meedraaien, standaard alle drie.
+for m in ${MODS:-rungworks-sortline rungworks-depot rungworks-logistiek}; do cp -r "$hoofd/mod/$m" "$werk/mods/"; done
 cp -r "$hoofd/tests/spel/rws-test" "$werk/mods/"
 echo "return \"$proef\"" > "$werk/mods/rws-test/keuze.lua"
 rm -f "$FACTORIO/script-output/rws-test.txt"
