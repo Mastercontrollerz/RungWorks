@@ -18,3 +18,7 @@ Centraal magazijn met 24 ingebouwde bandaansluitingen per lange zijde (`mod/rung
 Interface `rungworks-depot` (versie 1): `magazijnen()`, `stel_poort(entity, zijde, nr, modus, item, kwaliteit)`,
 `grens(entity, item, min, max, kwaliteit)`, `bestel(entity, item, aantal, banden, kwaliteit)`, `status(entity)`,
 `get_events()` met de gebeurtenis `rungworks-depot-tekort`.
+
+## RungWorks Logistics (0.1)
+
+Een scherm voor het hele netwerk (Ctrl+Shift+L) en automatisch bijvullen van magazijnen via SortLine. Zie `TESTEN-alles.md`.
