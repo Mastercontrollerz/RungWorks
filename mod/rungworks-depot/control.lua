@@ -38,6 +38,10 @@ end)
 script.on_event(defines.events.on_post_entity_died, function(e) depot.geest(e.unit_number, e.ghost) end,
   { { filter = "type", type = "container" } })
 script.on_event(defines.events.on_entity_settings_pasted, function(e) depot.kopieer(e.source, e.destination) end)
+-- Een blauwdruk over een bestaand magazijn leggen.
+script.on_event(defines.events.on_blueprint_settings_pasted, function(e)
+  if e.entity.valid and e.tags and e.tags["rungworks-depot"] then depot.neem_over(e.entity, e.tags["rungworks-depot"]) end
+end)
 script.on_event(defines.events.on_player_setup_blueprint, function(e)
   local doel = e.stack
   if not (doel and doel.valid_for_read) then doel = e.record end
