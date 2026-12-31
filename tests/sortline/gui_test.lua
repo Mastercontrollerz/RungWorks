@@ -9,7 +9,7 @@ local function verzamel(c)
 end
 
 local function element(d, ouder)
-  local e = { valid = true, kinderen = {}, tags = d.tags or {}, name = d.name, type = d.type, style = {}, text = d.text,
+  local e = { state = d.state, valid = true, kinderen = {}, tags = d.tags or {}, name = d.name, type = d.type, style = {}, text = d.text,
     elem_value = nil, parent = ouder }
   verzamel(d.caption); verzamel(d.tooltip)
   e.add = function(c)
@@ -73,8 +73,21 @@ for _, tab in ipairs(menu.TABS) do
   aantal = aantal + 1
 end
 
+-- De vinkjes voor stroom en ecostand worden bewaard.
+menu.open(speler, "instellingen")
+local velden, bewaar
+for _, e in ipairs(alle(speler.gui.screen["rws_menu"])) do
+  if e.valid and e.name == "velden" then velden = e end
+  if e.valid and e.tags.rws == "bewaar_instellingen" then bewaar = e end
+end
+assert(velden.stroom and velden.eco, "vinkjes ontbreken")
+velden.stroom.state, velden.eco.state = true, false
+menu.klik(speler, bewaar)
+assert(storage.stroom == true and storage.eco == false, "vinkjes niet bewaard")
+aantal = aantal + 1
+
 -- Alle gebruikte teksten bestaan in beide talen.
-local CODES = { "geen_aanbod", "uitgang_vol", "stapel_weg", "ring_open", "toestel_weg", "geen_reject", "reject_vol" }
+local CODES = { "geen_aanbod", "uitgang_vol", "stapel_weg", "ring_open", "toestel_weg", "geen_reject", "reject_vol", "geen_stroom" }
 for _, c in ipairs(CODES) do sleutels["storing_" .. c] = true end
 for _, r in ipairs({ "geen_kring", "band", "kist", "arm", "splitter", "minimum-maximum" }) do sleutels["reden_" .. r] = true end
 for _, taal in ipairs({ "nl", "en" }) do

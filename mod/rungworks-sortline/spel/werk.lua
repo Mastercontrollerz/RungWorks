@@ -3,12 +3,13 @@ local sorter = require("core.sorter")
 local ring = require("spel.ring")
 local uitgang = require("spel.uitgang")
 local storing = require("spel.storing")
+local aandrijving = require("spel.aandrijving")
 
 local M = {}
 local NORMAAL = "normal"
 
 function M.init()
-  ring.init(); storing.init()
+  ring.init(); storing.init(); aandrijving.init()
   storage.s = storage.s or sorter.nieuw()
   storage.vulgrens = storage.vulgrens or 0.7
   storage.uitgangen = storage.uitgangen or {}
@@ -86,6 +87,7 @@ end
 function M.instelling(naam, waarde)
   if naam == "vulgrens" and waarde >= 0.1 and waarde <= 0.95 then storage.vulgrens = waarde
   elseif naam == "rondes" and waarde >= 1 and waarde <= 20 then storage.s.maxRondes = math.floor(waarde)
+  elseif naam == "stroom" or naam == "eco" then storage[naam] = waarde == 1
   else return false end
   return true
 end
@@ -452,9 +454,10 @@ function M.tik()
     end
   end
   blokkeer_bijwerken()
+  local aan = aandrijving.tik()
   for _, rol in ipairs({ "reject", "stock" }) do
     for n, b in pairs(storage.bronnen) do
-      if b.rol == rol then doe_bron(n, b, gesloten and reject) end
+      if b.rol == rol then doe_bron(n, b, gesloten and reject and aan) end
     end
   end
   doe_poorten(not reject or s.opRing >= s.maxOpRing)

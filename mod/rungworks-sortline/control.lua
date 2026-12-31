@@ -2,6 +2,7 @@ local werk = require("spel.werk")
 local aanduiden = require("spel.aanduiden")
 local menu = require("gui.menu")
 require("remote")
+local aandrijving = require("spel.aandrijving")
 
 local function init()
   werk.init()
@@ -13,6 +14,12 @@ script.on_configuration_changed(function()
   init()
   werk.schoon()
 end)
+for _, gebeurtenis in ipairs({ "on_built_entity", "on_robot_built_entity", "on_space_platform_built_entity",
+  "script_raised_built", "script_raised_revive" }) do
+  script.on_event(defines.events[gebeurtenis], function(e) aandrijving.bouw(e.entity) end,
+    { { filter = "name", name = aandrijving.NAAM } })
+end
+
 script.on_event(defines.events.on_tick, function(e)
   if e.tick % 2 == 0 then werk.tik() end
   if e.tick % 60 == 1 then

@@ -122,6 +122,12 @@ function tab.instellingen(f)
   tekst(tabel, t("vulgrens"))
   tabel.add({ type = "textfield", name = "vulgrens", numeric = true, text = tostring(math.floor(storage.vulgrens * 100 + 0.5)) })
   tekst(tabel, t("hulp_vulgrens"), true)
+  tekst(tabel, t("stroom"))
+  tabel.add({ type = "checkbox", name = "stroom", state = storage.stroom == true })
+  tekst(tabel, t("hulp_stroom"), true)
+  tekst(tabel, t("eco"))
+  tabel.add({ type = "checkbox", name = "eco", state = storage.eco ~= false })
+  tekst(tabel, t("hulp_eco"), true)
   knop(f, "bewaar_instellingen", t("bewaren"))
 end
 
@@ -227,6 +233,8 @@ function M.klik(speler, element)
     local velden = element.parent.velden
     local ok = werk.instelling("rondes", tonumber(velden.rondes.text) or 0)
     ok = werk.instelling("vulgrens", (tonumber(velden.vulgrens.text) or 0) / 100) and ok
+    werk.instelling("stroom", velden.stroom.state and 1 or 0)
+    werk.instelling("eco", velden.eco.state and 1 or 0)
     speler.print(t(ok and "bewaard" or "ongeldig"))
   end
   M.open(speler)

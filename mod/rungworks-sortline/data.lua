@@ -41,3 +41,21 @@ data:extend({
     icon = ICOON, icon_size = 64, small_icon = ICOON, small_icon_size = 64,
   },
 })
+
+-- De aandrijfkast: levert de stroom voor de ring als die instelling aanstaat.
+local KAST = "rungworks-sortline-aandrijving"
+local kast = table.deepcopy(data.raw["electric-energy-interface"]["electric-energy-interface"])
+kast.name = KAST
+kast.hidden, kast.hidden_in_factoriopedia = false, false
+kast.minable = { mining_time = 0.5, result = KAST }
+kast.fast_replaceable_group, kast.next_upgrade = nil, nil
+kast.energy_source = { type = "electric", usage_priority = "secondary-input", buffer_capacity = "20kJ", input_flow_limit = "10MW" }
+kast.energy_production, kast.energy_usage, kast.gui_mode = "0W", "0W", "none"
+data:extend({
+  kast,
+  { type = "item", name = KAST, icon = "__base__/graphics/icons/accumulator.png", subgroup = "belt",
+    order = "z[rungworks]-aandrijving", stack_size = 10, place_result = KAST },
+  { type = "recipe", name = KAST, enabled = true, energy_required = 2,
+    ingredients = { { type = "item", name = "iron-gear-wheel", amount = 10 }, { type = "item", name = "electronic-circuit", amount = 5 } },
+    results = { { type = "item", name = KAST, amount = 1 } } },
+})
