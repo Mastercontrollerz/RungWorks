@@ -24,5 +24,9 @@ remote.add_interface("rungworks-depot", {
     if not dep then return nil end
     return { overzicht = V.overzicht(dep.d, depot.tel(dep)), orders = dep.d.orders, poorten = dep.d.poorten }
   end,
+  instellingen = function(e) return depot.instellingen(e) end,
+  zet_instellingen = function(e, t) depot.neem_over(e, t) end,
+  kopieer = function(van, naar) depot.kopieer(van, naar) end,
+  blauwdruk = function(doel, mapping) depot.blauwdruk(doel, mapping) end,
   get_events = function() return { tekort = "rungworks-depot-tekort" } end,
 })

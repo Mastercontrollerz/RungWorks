@@ -34,6 +34,8 @@ local function magazijn(naam, breed, hoog)
 end
 magazijn("rungworks-depot-magazijn", 26, 8)
 magazijn("rungworks-depot-magazijn-staand", 8, 26)
+data.raw.container["rungworks-depot-magazijn"].additional_pastable_entities = { "rungworks-depot-magazijn-staand" }
+data.raw.container["rungworks-depot-magazijn-staand"].additional_pastable_entities = { "rungworks-depot-magazijn" }
 
 -- Een aansluiting is een loader die het script neerzet en weghaalt.
 local poort = table.deepcopy(data.raw["loader-1x1"]["loader-1x1"])

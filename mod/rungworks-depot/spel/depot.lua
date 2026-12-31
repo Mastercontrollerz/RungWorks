@@ -15,10 +15,19 @@ function M.van(entity) return entity and entity.valid and storage.depots[entity.
 
 local function inhoud(dep) return dep.entity.get_inventory(defines.inventory.chest) end
 
-function M.bouw(entity)
+-- Onder deze sleutel reizen de instellingen mee in blauwdrukken en geesten.
+local MERK = "rungworks-depot"
+
+function M.bouw(entity, tags)
   if M.NAMEN[entity.name] == nil then return end
   storage.depots[entity.unit_number] = { entity = entity, staand = M.NAMEN[entity.name], d = V.nieuw(), poorten = {}, gemeld = {}, voorraad = {} }
   script.register_on_object_destroyed(entity)
+  if tags and tags[MERK] then M.neem_over(entity, tags[MERK]) end
+end
+
+function M.instellingen(entity)
+  local dep = M.van(entity)
+  return dep and V.instellingen(dep.d)
 end
 
 -- Plaats en buitenwaartse richting van aansluiting "a7", "b12", ...
@@ -30,6 +39,11 @@ local function plaats(dep, poort)
   if dep.staand then return { p.x + dwars, p.y + lang }, zijde == "a" and W or O end
   return { p.x + lang, p.y + dwars }, zijde == "a" and N or Z
 end
+
+local function bestaat(item, kwaliteit)
+  return prototypes.item[item] ~= nil and (kwaliteit == nil or prototypes.quality[kwaliteit] ~= nil)
+end
+function M.schoon_een(dep) V.schoon(dep.d, bestaat) end
 
 -- Wat nog op de loader ligt gaat terug naar `naar` (inventaris), anders verdwijnt het.
 local function haal_weg(loader, naar)
@@ -177,11 +191,46 @@ function M.bestel(entity, item, aantal, banden, kwaliteit)
   return id
 end
 
-function M.schoon()
-  local function bestaat(item, kwaliteit)
-    return prototypes.item[item] ~= nil and (kwaliteit == nil or prototypes.quality[kwaliteit] ~= nil)
+function M.neem_over(entity, t)
+  local dep = M.van(entity)
+  if not dep then return end
+  for poort, loader in pairs(dep.poorten) do haal_weg(loader, inhoud(dep)); dep.poorten[poort] = nil end
+  V.neem_over(dep.d, t)
+  M.schoon_een(dep)
+  ververs(dep)
+end
+
+function M.kopieer(van, naar)
+  if M.van(van) and M.van(naar) then M.neem_over(naar, M.instellingen(van)) end
+end
+
+-- Zet de instellingen bij de magazijnen in een blauwdruk; `mapping` is index -> entiteit.
+function M.blauwdruk(doel, mapping)
+  for index, entity in pairs(mapping) do
+    local t = entity.valid and M.instellingen(entity)
+    if t then doel.set_blueprint_entity_tag(index, MERK, t) end
   end
-  for _, dep in pairs(storage.depots) do V.schoon(dep.d, bestaat) end
+end
+
+-- Vernield: onthoud de instellingen tot de geest er is.
+function M.onthoud(entity)
+  storage.vernield = storage.vernield or {}
+  storage.vernield[entity.unit_number] = M.instellingen(entity)
+end
+
+function M.geest(nummer, geest)
+  local t = storage.vernield and storage.vernield[nummer]
+  if not t then return end
+  storage.vernield[nummer] = nil
+  if geest and geest.valid then
+    local tags = geest.tags or {}
+    tags[MERK] = t
+    geest.tags = tags
+  end
+end
+
+function M.schoon()
+  for _, dep in pairs(storage.depots) do M.schoon_een(dep) end
 end
 
 return M

@@ -130,6 +130,23 @@ function M.gelegd(d, id)
   if o.rest <= 0 then table.remove(d.orders, i); laat_los(d, id) end
 end
 
+-- Wat bij blauwdrukken en kopiëren meegaat: aansluitingen en grenzen, geen bestellingen. Nil = niets ingesteld.
+function M.instellingen(d)
+  local t = { poorten = {}, grenzen = {} }
+  for k, p in pairs(d.poorten) do t.poorten[k] = { modus = p.modus, item = p.item, kwaliteit = p.kwaliteit } end
+  for k, g in pairs(d.grenzen) do
+    t.grenzen[k] = { item = g.item, kwaliteit = g.kwaliteit, min = g.min, max = g.max }
+  end
+  if next(t.poorten) or next(t.grenzen) then return t end
+end
+
+function M.neem_over(d, t)
+  d.poorten, d.grenzen = {}, {}
+  if not t then return end
+  for k, p in pairs(t.poorten or {}) do M.stel(d, k, p.modus, p.item, p.kwaliteit) end
+  for _, g in pairs(t.grenzen or {}) do M.grens(d, g.item, g.kwaliteit, g.min, g.max) end
+end
+
 function M.schoon(d, bestaat)
   for k, p in pairs(d.poorten) do
     if p.item and not bestaat(p.item, p.kwaliteit) then d.poorten[k] = nil end
